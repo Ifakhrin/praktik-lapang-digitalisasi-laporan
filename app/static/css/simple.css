@@ -81,8 +81,20 @@ body {
 
 /* CARDS */
 .card {
-    border-radius: 0.5rem;
+    border-radius: 0.5rem !important;
     box-shadow: 0 2px 8px rgba(0, 34, 68, 0.06);
+    overflow: hidden !important;
+}
+
+.card-header {
+    border-top-left-radius: 0.5rem !important;
+    border-top-right-radius: 0.5rem !important;
+}
+
+.card-body:last-child,
+.card-footer:last-child {
+    border-bottom-left-radius: 0.5rem !important;
+    border-bottom-right-radius: 0.5rem !important;
 }
 
 .card-header-mandiri-navy {
