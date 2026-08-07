@@ -273,5 +273,172 @@
             </div>
         </div>
     </div>
+
+    <!-- SECTION TARGET VS REALISASI -->
+    <div class="card border-0 shadow-sm mt-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h5 class="fw-bold text-dark mb-0">Modul Target vs Realisasi</h5>
+                <p class="text-muted small mb-0 mt-1">Perbandingan Pencapaian Kinerja Cluster Bogor 2 ({{ tvr.period_label }})</p>
+            </div>
+
+            <!-- FILTER FORM PERIODE & UNIT -->
+            <form method="GET" action="{{ url_for('dashboard.index', report_date=selected_date) }}" class="d-flex align-items-center gap-2 flex-wrap mb-0">
+                <input type="hidden" name="report_date" value="{{ selected_date }}">
+
+                <!-- Select Periode -->
+                <select name="period" id="tvrPeriodSelect" class="form-select form-select-sm" style="width: auto;" onchange="toggleCustomDates(this.value);">
+                    <option value="today" {% if tvr.period == 'today' %}selected{% endif %}>Hari Ini</option>
+                    <option value="this_week" {% if tvr.period == 'this_week' %}selected{% endif %}>Minggu Ini</option>
+                    <option value="this_month" {% if tvr.period == 'this_month' %}selected{% endif %}>Bulan Ini</option>
+                    <option value="custom" {% if tvr.period == 'custom' %}selected{% endif %}>Custom Date Range</option>
+                </select>
+
+                <!-- Custom Date Inputs -->
+                <div id="customDateContainer" class="d-flex align-items-center gap-1 {% if tvr.period != 'custom' %}d-none{% endif %}">
+                    <input type="date" name="start_date" class="form-control form-control-sm" value="{{ tvr.start_date_str }}">
+                    <span class="small text-muted">s/d</span>
+                    <input type="date" name="end_date" class="form-control form-control-sm" value="{{ tvr.end_date_str }}">
+                </div>
+
+                <!-- Select Unit -->
+                <select name="unit_id" class="form-select form-select-sm" style="width: auto;">
+                    <option value="all" {% if not tvr.selected_unit_id %}selected{% endif %}>Semua Unit</option>
+                    {% for u in tvr.all_units %}
+                    <option value="{{ u.id }}" {% if tvr.selected_unit_id == u.id %}selected{% endif %}>{{ u.official_name }}</option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit" class="btn btn-sm btn-primary">Terapkan Filter</button>
+            </form>
+        </div>
+
+        <div class="card-body p-4">
+            <!-- 1. RINGKASAN TARGET VS REALISASI & PROGRESS BARS -->
+            <div class="row g-4 mb-4">
+                <!-- BOOKING INDICATOR -->
+                <div class="col-md-4">
+                    <div class="p-3 border rounded bg-light-subtle h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-dark">Booking</span>
+                            <span class="badge bg-{{ tvr.booking.badge }} fs-7">{{ tvr.booking.status }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-secondary small mb-1">
+                            <span>Target: <strong>{{ tvr.booking.target_fmt }}</strong></span>
+                            <span>Real: <strong>{{ tvr.booking.real_fmt }}</strong></span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-muted">Pencapaian:</span>
+                            <span class="fw-bold text-{{ tvr.booking.badge }}">
+                                {% if tvr.booking.pct is not none %}{{ tvr.booking.pct }}%{% else %}Target belum tersedia{% endif %}
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 14px; background-color: #dee2e6;">
+                            <div class="progress-bar bg-{{ tvr.booking.badge }}" role="progressbar" style="width: {{ tvr.booking.progress_bar_pct }}%;" aria-valuenow="{{ tvr.booking.progress_bar_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLLECTION INDICATOR -->
+                <div class="col-md-4">
+                    <div class="p-3 border rounded bg-light-subtle h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-dark">Collection (Penagihan)</span>
+                            <span class="badge bg-{{ tvr.collection.badge }} fs-7">{{ tvr.collection.status }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-secondary small mb-1">
+                            <span>Target: <strong>{{ tvr.collection.target_fmt }}</strong></span>
+                            <span>Real: <strong>{{ tvr.collection.real_fmt }}</strong></span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-muted">Pencapaian:</span>
+                            <span class="fw-bold text-{{ tvr.collection.badge }}">
+                                {% if tvr.collection.pct is not none %}{{ tvr.collection.pct }}%{% else %}Target belum tersedia{% endif %}
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 14px; background-color: #dee2e6;">
+                            <div class="progress-bar bg-{{ tvr.collection.badge }}" role="progressbar" style="width: {{ tvr.collection.progress_bar_pct }}%;" aria-valuenow="{{ tvr.collection.progress_bar_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RESTRU INDICATOR -->
+                <div class="col-md-4">
+                    <div class="p-3 border rounded bg-light-subtle h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-dark">Restrukturisasi (Restru)</span>
+                            <span class="badge bg-{{ tvr.restru.badge }} fs-7">{{ tvr.restru.status }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-secondary small mb-1">
+                            <span>Target: <strong>{{ tvr.restru.target_fmt }}</strong></span>
+                            <span>Real: <strong>{{ tvr.restru.real_fmt }}</strong></span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-muted">Pencapaian:</span>
+                            <span class="fw-bold text-{{ tvr.restru.badge }}">
+                                {% if tvr.restru.pct is not none %}{{ tvr.restru.pct }}%{% else %}Target belum tersedia{% endif %}
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 14px; background-color: #dee2e6;">
+                            <div class="progress-bar bg-{{ tvr.restru.badge }}" role="progressbar" style="width: {{ tvr.restru.progress_bar_pct }}%;" aria-valuenow="{{ tvr.restru.progress_bar_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. TABEL PERBANDINGAN PER UNIT -->
+            <h6 class="fw-bold text-dark mb-3">Tabel Perbandingan Kinerja Per Unit</h6>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle text-center mb-0">
+                    <thead class="table-light align-middle">
+                        <tr>
+                            <th scope="col" class="text-start">Unit</th>
+                            <th scope="col">Target Booking</th>
+                            <th scope="col">Realisasi Booking</th>
+                            <th scope="col">Pencapaian Booking</th>
+                            <th scope="col">Status Booking</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if tvr.unit_table %}
+                            {% for u in tvr.unit_table %}
+                            <tr>
+                                <td class="text-start fw-semibold">
+                                    {{ u.official_name }}
+                                    <span class="text-muted small">({{ u.code }})</span>
+                                </td>
+                                <td>{{ u.target_booking_fmt }}</td>
+                                <td>{{ u.real_booking_fmt }}</td>
+                                <td class="fw-bold text-{{ u.booking_badge }}">
+                                    {% if u.booking_pct is not none %}{{ u.booking_pct }}%{% else %}-{% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ u.booking_badge }} fs-7">{{ u.booking_status }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-muted py-3">Belum ada data unit yang tersedia.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function toggleCustomDates(val) {
+        const container = document.getElementById('customDateContainer');
+        if (container) {
+            if (val === 'custom') {
+                container.classList.remove('d-none');
+            } else {
+                container.classList.add('d-none');
+            }
+        }
+    }
+    </script>
 </div>
 {% endblock %}
