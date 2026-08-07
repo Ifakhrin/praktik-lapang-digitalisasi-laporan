@@ -1,5 +1,10 @@
-def test_index_route(client):
+def test_root_route_opens_dashboard(client):
     response = client.get('/')
+    assert response.status_code == 200
+    assert "Dashboard Monitoring" in response.get_data(as_text=True)
+
+def test_index_route(client):
+    response = client.get('/recap')
     assert response.status_code == 200
     assert "Sistem Rekap Laporan Harian" in response.get_data(as_text=True)
     assert "Tempel Laporan" in response.get_data(as_text=True)

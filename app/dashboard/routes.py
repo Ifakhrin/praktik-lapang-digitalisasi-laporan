@@ -4,6 +4,7 @@ from app.dashboard.services import get_dashboard_data
 
 dashboard_bp = Blueprint('dashboard', __name__)
 
+@dashboard_bp.route('/', methods=['GET'])
 @dashboard_bp.route('/dashboard', methods=['GET'])
 @dashboard_bp.route('/dashboard/<report_date>', methods=['GET'])
 def index(report_date=None):

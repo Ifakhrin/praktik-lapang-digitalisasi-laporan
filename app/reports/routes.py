@@ -7,7 +7,7 @@ from app.recap.services import build_recap_data
 
 reports_bp = Blueprint('reports', __name__)
 
-@reports_bp.route('/', methods=['GET'])
+@reports_bp.route('/recap', methods=['GET'])
 def index():
     raw_plan_text = session.get('raw_plan_text', '')
     raw_text = session.get('raw_text', '')
