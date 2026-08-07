@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Rekap Laporan Harian Micro Banking Cluster Bogor 2</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/simple.css') }}">
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-mandiri sticky-top mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('dashboard.index') }}">
+                <div>
+                    <div class="lh-1 fs-6 text-white fw-semibold">Rencana & Realisasi</div>
+                    <div class="lh-1 fs-7 text-warning fw-bold">Booking Bogor 2</div>
+                </div>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain"
+                aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 fw-semibold">
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}"
+                            href="{{ url_for('dashboard.index') }}">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_page == 'rencana' %}active{% endif %}"
+                            href="{{ url_for('reports.plan_page') }}">
+                            Laporan Rencana
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_page == 'realisasi' %}active{% endif %}"
+                            href="{{ url_for('reports.realisasi_page') }}">
+                            Laporan Realisasi
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_page == 'index' %}active{% endif %}"
+                            href="{{ url_for('reports.index') }}">
+                            Rekap Gabungan
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ url_for('recap.export_excel', report_date=selected_date) }}"
+                        class="btn btn-sm btn-mandiri-gold text-nowrap w-100 w-lg-auto my-2 my-lg-0"
+                        title="Unduh Excel 2 Sheets (Sheet 1: Rencana, Sheet 2: Realisasi)">
+                        Unduh Excel (2 Sheets)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mb-4">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% if error_message %}
+        <div class="alert alert-danger shadow-sm" role="alert">
+            {{ error_message }}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+        <footer class="disclaimer-footer">
+            <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+                <div class="fw-semibold text-warning opacity-75 text-nowrap me-md-3" style="font-size: 1rem;">
+                    © Ihsan Fakhrin
+                </div>
+                <p class="mb-0 text-center flex-grow-1" style="font-size: 0.8rem;">
+                    Sistem ini merupakan support system lokal untuk membantu rekap laporan harian Micro
+                    Banking Cluster Bogor 2. Sistem tidak terhubung dengan core banking, LOS Smile, atau sistem
+                    pusat Bank Mandiri.
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function updateGlobalClock() {
+            const now = new Date();
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+
+            const dayName = days[now.getDay()];
+            const dateNum = String(now.getDate()).padStart(2, '0');
+            const monthName = months[now.getMonth()];
+            const year = now.getFullYear();
+
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+
+            const timeStr = `${hours}:${minutes}:${seconds} WIB`;
+            const fullStr = `${dayName}, ${dateNum} ${monthName} ${year} • ${timeStr}`;
+
+            const dashboardClockEl = document.getElementById('realtimeClock');
+            if (dashboardClockEl) {
+                dashboardClockEl.textContent = fullStr;
+            }
+
+            const navClockEl = document.getElementById('navClockText');
+            if (navClockEl) {
+                navClockEl.textContent = timeStr;
+            }
+        }
+        document.addEventListener("DOMContentLoaded", function () {
+            updateGlobalClock();
+            setInterval(updateGlobalClock, 1000);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,25 @@
+Bogor Karadenan
+Tanggal 27/07/2026
+
+Booking hari ini
+Kum : 0 jt / 0 rek
+Kur : 510 jt / 3 rek
+Total : 510 jt / 3 rek
+
+Visit leads hari ini
+Total visit : 6 Debitur
+Berminat :
+Tdk berminat : 6
+Ragu2 : 0
+KUM : 5
+Tdk Berminat : 5
+Berminat : 0
+Ragu2 : 0
+KUR : 1
+Tdk Berminat : 1
+Berminat : 0
+
+Upgrade penagihan hari ini
+Kum : 129 jt / 3 rekening
+Kur : 247 jt / 4 rekening
+Total : 376 jt / 7 rekening

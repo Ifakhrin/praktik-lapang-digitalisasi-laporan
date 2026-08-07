@@ -1,0 +1,20 @@
+LAPORAN Jambu 27/07/2026
+
+Booking hari ini
+Kum : 0 jt / 0 rek
+Kur : 100 jt / 1 rek
+Total : 100 jt / 1 rek
+
+Renbook besok
+Kum : 50 jt / 1 rek
+Kur : 200 jt / 2 rek
+
+Visit leads hari ini
+KUM : 1
+KUR : 10
+Total visit : 11
+
+Upgrade (penagihan) hari ini
+Kum : 414 jt / 5 rekening
+Kur : 0 jt / 0 rekening
+Total : 414 jt / 5 rekening
