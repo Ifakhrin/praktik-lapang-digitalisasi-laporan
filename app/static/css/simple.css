@@ -11,33 +11,33 @@
     --mandiri-gold: #F2A900;
     --mandiri-gold-bright: #FFC72C;
     --mandiri-gold-subtle: #FFFBEB;
-    
+
     /* Neutral Tokens */
     --ws-bg-page: #F4F6F8;
     --ws-surface: #FFFFFF;
     --ws-surface-subtle: #F8FAFC;
     --ws-border: #CBD5E1;
     --ws-border-light: #E2E8F0;
-    
+
     /* Typography & Contrast Tokens (Optimized for 38+ Office Users) */
     --text-main: #0F172A;
     --text-secondary: #334155;
     --text-muted: #64748B;
     --text-inverse: #FFFFFF;
-    
+
     /* Functional Status Tokens */
     --status-success-bg: #DCFCE7;
     --status-success-text: #14532D;
     --status-success-border: #86EFAC;
-    
+
     --status-warning-bg: #FEF3C7;
     --status-warning-text: #78350F;
     --status-warning-border: #FDE68A;
-    
+
     --status-danger-bg: #FEE2E2;
     --status-danger-text: #7F1D1D;
     --status-danger-border: #FCA5A5;
-    
+
     --status-info-bg: #E0F2FE;
     --text-info: #0369A1;
 
@@ -394,10 +394,10 @@ body {
 }
 
 .recap-tab-pill #realisasi-tab.active {
-    border-color: #198754 !important;
-    color: #198754 !important;
+    border-color: #0D6EFD !important;
+    color: #0D6EFD !important;
     font-weight: 700;
-    box-shadow: 0 0 0 1px #198754;
+    box-shadow: 0 0 0 1px #0D6EFD;
 }
 
 /* FOOTER */
