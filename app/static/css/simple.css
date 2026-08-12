@@ -337,7 +337,7 @@ body {
     background-color: #F8FAFC;
 }
 
-/* NAV TABS FOR SHEET 1 & SHEET 2 (CONNECTED DIRECTLY, NO GAP) */
+/* NAV TABS FOR SHEET 1 & SHEET 2 (CONNECTED DIRECTLY TO TABLE COLUMNS, NO GAP) */
 .nav-tabs {
     border-bottom: none !important;
     margin-bottom: 0 !important;
@@ -368,12 +368,22 @@ body {
     border-color: var(--mandiri-navy-dark) var(--mandiri-navy-dark) transparent !important;
 }
 
-/* Connect tab content panel flush directly to active tab */
+/* Connect tab content panel flush directly to active tab with zero gap */
+.tab-content {
+    margin-top: 0 !important;
+}
+
 .tab-content .card-recap-main,
 .tab-content .ws-panel {
     border-top-left-radius: 0 !important;
-    border-top: 3px solid var(--mandiri-navy-dark) !important;
+    border-top: none !important;
     margin-top: 0 !important;
+    padding: 0 !important;
+}
+
+.tab-content .table-responsive {
+    border-top-left-radius: 0 !important;
+    border-top: none !important;
 }
 
 /* FOOTER */
