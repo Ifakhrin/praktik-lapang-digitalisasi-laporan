@@ -1,118 +1,307 @@
-/* BANK MANDIRI DESIGN SYSTEM & COLOR PALETTE */
+/* ==========================================================================
+   BANK MANDIRI CORPORATE DESIGN SYSTEM & FULL-PAGE OFFICE WORKSPACE
+   ========================================================================== */
+
 :root {
-    --mandiri-navy: #003B73;
-    --mandiri-midnight: #002244;
-    --mandiri-blue-subtle: #005691;
+    /* Color Tokens */
+    --mandiri-navy: #002B54;
+    --mandiri-navy-dark: #001D3D;
+    --mandiri-navy-light: #004B87;
+    --mandiri-blue-subtle: #EDF4FA;
     --mandiri-gold: #F2A900;
     --mandiri-gold-bright: #FFC72C;
-    --mandiri-bg-light: #F4F6F8;
-    --mandiri-card-bg: #FFFFFF;
-    --mandiri-summary-bg: #DCE8F5;
-    --mandiri-table-head: #002B54;
-    --mandiri-border: #CBD5E1;
+    --mandiri-gold-subtle: #FFFBEB;
+    
+    /* Neutral Tokens */
+    --ws-bg-page: #F4F6F8;
+    --ws-surface: #FFFFFF;
+    --ws-surface-subtle: #F8FAFC;
+    --ws-border: #CBD5E1;
+    --ws-border-light: #E2E8F0;
+    
+    /* Typography & Contrast Tokens (Optimized for 38+ Office Users) */
+    --text-main: #0F172A;
+    --text-secondary: #334155;
+    --text-muted: #64748B;
+    --text-inverse: #FFFFFF;
+    
+    /* Functional Status Tokens */
+    --status-success-bg: #DCFCE7;
+    --status-success-text: #14532D;
+    --status-success-border: #86EFAC;
+    
+    --status-warning-bg: #FEF3C7;
+    --status-warning-text: #78350F;
+    --status-warning-border: #FDE68A;
+    
+    --status-danger-bg: #FEE2E2;
+    --status-danger-text: #7F1D1D;
+    --status-danger-border: #FCA5A5;
+    
+    --status-info-bg: #E0F2FE;
+    --text-info: #0369A1;
+
+    /* Spacing & Layout Tokens */
+    --workspace-max-width: 1720px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+}
+
+/* BASE RESET & GLOBAL TYPOGRAPHY */
+* {
+    box-sizing: border-box;
 }
 
 body {
-    font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
-    background-color: var(--mandiri-midnight);
+    font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    background-color: var(--mandiri-navy-dark);
     background-image: url('../images/bg.jpg');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
     background-attachment: fixed;
-    color: #1E293B;
-    font-size: 0.93rem;
+    color: var(--text-main);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
     min-height: 100vh;
 }
 
-/* NAVBAR */
-.navbar-mandiri {
-    background-color: var(--mandiri-midnight) !important;
+/* FULL-PAGE WORKSPACE CONTAINERS */
+.workspace-wrapper {
+    width: 100%;
+    max-width: var(--workspace-max-width);
+    margin: 0 auto;
+    padding: 0 1.25rem 2rem 1.25rem;
+}
+
+/* WORKSPACE HEADER BAR */
+.workspace-header {
+    background-color: var(--mandiri-navy-dark) !important;
     border-bottom: 3px solid var(--mandiri-gold);
-    box-shadow: 0 4px 12px rgba(0, 34, 68, 0.18);
+    box-shadow: 0 4px 14px rgba(0, 29, 61, 0.25);
 }
 
-.navbar-mandiri .navbar-brand {
+.workspace-brand-title {
     color: #FFFFFF !important;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
 }
 
-.navbar-mandiri .nav-link {
+.workspace-brand-subtitle {
+    color: var(--mandiri-gold-bright) !important;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* CORPORATE NAVIGATION BAR (TEXT-BASED, NO EMOJIS) */
+.workspace-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.workspace-nav .nav-link {
     color: #CBD5E1 !important;
     font-weight: 600;
-    transition: all 0.2s ease-in-out;
+    font-size: 0.9rem;
+    padding: 0.5rem 1rem !important;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease-in-out;
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
 }
 
-.navbar-mandiri .nav-link:hover,
-.navbar-mandiri .nav-link.active {
-    color: var(--mandiri-gold-bright) !important;
-}
-
-.navbar-mandiri .nav-link.active {
-    border-bottom: 2px solid var(--mandiri-gold-bright);
-}
-
-/* BUTTONS */
-.btn-mandiri-primary {
-    background-color: var(--mandiri-midnight) !important;
+.workspace-nav .nav-link:hover {
     color: #FFFFFF !important;
-    border: 1px solid var(--mandiri-midnight) !important;
-    font-weight: 600;
-    transition: all 0.2s ease-in-out;
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
-.btn-mandiri-primary:hover {
-    background-color: var(--mandiri-midnight) !important;
+.workspace-nav .nav-link.active {
     color: var(--mandiri-gold-bright) !important;
+    background-color: rgba(242, 169, 0, 0.12);
+    border-bottom: 3px solid var(--mandiri-gold-bright);
+    font-weight: 700;
+}
+
+/* WORKSPACE PANELS & SECTIONS (NON-CARD HEAVY) */
+.ws-panel {
+    background-color: var(--ws-surface);
+    border: 1px solid var(--ws-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 8px rgba(0, 29, 61, 0.06);
+    margin-bottom: 1.25rem;
+}
+
+.ws-panel-header {
+    background-color: var(--ws-surface-subtle);
+    border-bottom: 1px solid var(--ws-border);
+    padding: 0.85rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.ws-panel-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--mandiri-navy-dark);
+    margin: 0;
+}
+
+.ws-panel-body {
+    padding: 1.25rem;
+}
+
+/* WORKSPACE TOOLBAR */
+.ws-toolbar {
+    background-color: var(--ws-surface);
+    border: 1px solid var(--ws-border);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1.25rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    box-shadow: 0 2px 6px rgba(0, 29, 61, 0.04);
+}
+
+/* WORKSPACE METRIC ROW (CLEAN HORIZONTAL STRIP) */
+.ws-metric-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+}
+
+.ws-metric-box {
+    background-color: var(--ws-surface-subtle);
+    border: 1px solid var(--ws-border-light);
+    border-left: 4px solid var(--mandiri-navy);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+}
+
+.ws-metric-box.metric-success {
+    border-left-color: var(--color-success, #15803D);
+    background-color: #F0FDF4;
+}
+
+.ws-metric-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.ws-metric-value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1.2;
+}
+
+.ws-metric-subtext {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+/* BUTTON SYSTEM (TEXT-ONLY, CORPORATE ACCESSIBLE) */
+.btn-mandiri-primary {
+    background-color: var(--mandiri-navy-dark) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--mandiri-navy-dark) !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.45rem 1.1rem;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease-in-out;
+}
+
+.btn-mandiri-primary:hover,
+.btn-mandiri-primary:focus {
+    background-color: var(--mandiri-navy) !important;
+    border-color: var(--mandiri-navy) !important;
+    color: var(--mandiri-gold-bright) !important;
+    box-shadow: 0 2px 6px rgba(0, 29, 61, 0.2);
 }
 
 .btn-mandiri-gold {
     background-color: var(--mandiri-gold) !important;
-    color: var(--mandiri-midnight) !important;
+    color: var(--mandiri-navy-dark) !important;
     border: 1px solid var(--mandiri-gold) !important;
     font-weight: 700;
-    transition: all 0.2s ease-in-out;
+    font-size: 0.9rem;
+    padding: 0.45rem 1.1rem;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease-in-out;
 }
 
-.btn-mandiri-gold:hover {
+.btn-mandiri-gold:hover,
+.btn-mandiri-gold:focus {
     background-color: var(--mandiri-gold-bright) !important;
-    color: var(--mandiri-midnight) !important;
-    box-shadow: 0 2px 6px rgba(242, 169, 0, 0.4);
+    border-color: var(--mandiri-gold-bright) !important;
+    color: var(--mandiri-navy-dark) !important;
+    box-shadow: 0 2px 8px rgba(242, 169, 0, 0.35);
 }
 
-/* CARDS */
-.card {
-    border-radius: 0.5rem !important;
-    box-shadow: 0 2px 8px rgba(0, 34, 68, 0.06);
-    overflow: hidden !important;
+.btn-mandiri-secondary {
+    background-color: #F1F5F9 !important;
+    color: var(--text-secondary) !important;
+    border: 1px solid var(--ws-border) !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.45rem 1.1rem;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease-in-out;
 }
 
-.card-header {
-    border-top-left-radius: 0.5rem !important;
-    border-top-right-radius: 0.5rem !important;
+.btn-mandiri-secondary:hover {
+    background-color: #E2E8F0 !important;
+    color: var(--text-main) !important;
 }
 
-.card-body:last-child,
-.card-footer:last-child {
-    border-bottom-left-radius: 0.5rem !important;
-    border-bottom-right-radius: 0.5rem !important;
+/* FORM INPUT SYSTEM */
+.form-label {
+    color: var(--text-main);
+    font-weight: 600;
+    font-size: 0.88rem;
+    margin-bottom: 0.35rem;
 }
 
-.card-header-mandiri-navy {
-    background-color: var(--mandiri-navy) !important;
-    color: #FFFFFF !important;
+.form-control,
+.form-select {
+    border: 1px solid var(--ws-border);
+    border-radius: var(--radius-sm);
+    color: var(--text-main);
+    font-size: 0.92rem;
+    padding: 0.45rem 0.75rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
 
-.card-header-mandiri-midnight {
-    background-color: var(--mandiri-midnight) !important;
-    color: #FFFFFF !important;
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--mandiri-navy-light);
+    box-shadow: 0 0 0 3px rgba(0, 75, 135, 0.15);
+    outline: none;
 }
 
-/* TABLES */
+/* DATA TABLE SYSTEM */
 .table-responsive {
     -webkit-overflow-scrolling: touch;
     overflow-x: auto;
-    border-radius: 0.375rem;
-    position: relative;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--ws-border);
 }
 
 .table-recap {
@@ -120,120 +309,95 @@ body {
     margin-bottom: 0;
     border-collapse: separate !important;
     border-spacing: 0 !important;
-    border: 1px solid var(--mandiri-border) !important;
-    border-radius: 0.375rem;
-    overflow: hidden;
+    background-color: #FFFFFF;
 }
 
 .table-recap td,
 .table-recap th {
     font-size: 0.88rem;
-    padding: 0.55rem 0.45rem;
-    border: 1px solid #E2E8F0 !important;
+    padding: 0.6rem 0.5rem;
+    border: 1px solid var(--ws-border-light) !important;
+    vertical-align: middle;
 }
 
-.table-recap thead.table-dark th {
-    background-color: var(--mandiri-table-head) !important;
+.table-recap thead th {
+    background-color: var(--mandiri-navy-dark) !important;
     color: #FFFFFF !important;
+    font-weight: 700;
     border-color: var(--mandiri-navy) !important;
 }
 
-.table-recap tr.table-primary,
 .table-recap tr.tr-mandiri-summary {
-    background-color: var(--mandiri-summary-bg) !important;
-    color: var(--mandiri-midnight) !important;
+    background-color: var(--mandiri-blue-subtle) !important;
+    color: var(--mandiri-navy-dark) !important;
     font-weight: 700;
 }
 
-/* PREVIEW CARD */
-.preview-card {
-    border: 1px solid var(--mandiri-border);
-    border-left: 4px solid var(--mandiri-navy) !important;
-    border-radius: 0.5rem;
-    background-color: #FFFFFF;
-    padding: 1.1rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 2px 8px rgba(0, 34, 68, 0.05);
+.table-recap tbody tr:hover {
+    background-color: #F8FAFC;
 }
 
-/* NAV TABS */
+/* NAV TABS FOR SHEET 1 & SHEET 2 */
 .nav-tabs {
     border-bottom: 2px solid var(--mandiri-navy);
 }
 
 .nav-tabs .nav-link {
     color: var(--mandiri-navy) !important;
-    font-weight: 600;
-    border: 1px solid transparent;
-    border-radius: 0.375rem 0.375rem 0 0;
-    padding: 0.5rem 1.25rem;
+    font-weight: 700;
+    font-size: 0.92rem;
+    border: 1px solid var(--ws-border);
+    border-bottom: none;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    padding: 0.55rem 1.25rem;
+    background-color: #F8FAFC;
+    margin-right: 0.25rem;
 }
 
 .nav-tabs .nav-link.active {
     background-color: var(--mandiri-navy) !important;
     color: #FFFFFF !important;
-    font-weight: 700;
     border-color: var(--mandiri-navy) var(--mandiri-navy) transparent !important;
 }
 
 /* FOOTER */
 .disclaimer-footer {
-    padding: 1rem 0;
+    padding: 1.25rem 0 0.5rem 0;
     font-size: 0.82rem;
     color: #F1F5F9;
     border-top: 1px solid rgba(255, 255, 255, 0.2);
-    margin-top: 2rem;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    margin-top: 2.5rem;
 }
 
-/* RESPONSIVE DESIGN ENHANCEMENTS FOR MOBILE PHONES */
+/* MOBILE RESPONSIVE ENHANCEMENTS (360px to 768px) */
 @media (max-width: 768px) {
     body {
         font-size: 0.88rem;
     }
 
-    /* Prevent mobile browser auto-zoom on input/textarea focus (iOS Safari) */
+    .workspace-wrapper {
+        padding: 0 0.5rem 1.5rem 0.5rem;
+    }
+
+    /* Prevent mobile browser auto-zoom on input focus */
     textarea.form-control,
     input.form-control,
     select.form-select {
         font-size: 16px !important;
+        min-height: 40px;
     }
 
-    .container {
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
+    /* Mobile Buttons touch target */
+    .btn-mandiri-primary,
+    .btn-mandiri-gold,
+    .btn-mandiri-secondary {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
 
-    /* Navbar on Mobile */
-    .navbar-mandiri .navbar-brand div .fs-6 {
-        font-size: 0.95rem !important;
-    }
-
-    .navbar-mandiri .navbar-brand div .fs-7 {
-        font-size: 0.75rem !important;
-    }
-
-    .navbar-mandiri .nav-link {
-        padding: 0.65rem 0.5rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    /* Mobile Buttons */
-    .btn-mobile-block {
-        width: 100%;
-        display: block;
-        margin-bottom: 0.5rem;
-    }
-
-    /* Compact Table for Mobile */
-    .table-recap td,
-    .table-recap th {
-        font-size: 0.8rem !important;
-        padding: 0.4rem 0.3rem !important;
-        white-space: nowrap;
-    }
-
-    /* Sticky first two columns (Cluster Code & Unit Name) for seamless horizontal table scrolling */
+    /* Sticky first two columns (Cluster Code & Unit Name) on Mobile Tables */
     .table-recap td:nth-child(1),
     .table-recap th:nth-child(1) {
         position: sticky;
@@ -248,28 +412,18 @@ body {
         left: 55px;
         z-index: 2;
         background-color: #FFFFFF;
-        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.08);
     }
 
     .table-recap thead th:nth-child(1),
     .table-recap thead th:nth-child(2) {
-        background-color: var(--mandiri-table-head) !important;
+        background-color: var(--mandiri-navy-dark) !important;
         color: #FFFFFF !important;
         z-index: 3;
     }
 
     .table-recap tr.tr-mandiri-summary td:nth-child(1),
     .table-recap tr.tr-mandiri-summary td:nth-child(2) {
-        background-color: var(--mandiri-summary-bg) !important;
-    }
-
-    /* Mobile Nav Tabs */
-    .nav-tabs .nav-link {
-        padding: 0.45rem 0.75rem;
-        font-size: 0.85rem;
-    }
-
-    .preview-card {
-        padding: 0.85rem;
+        background-color: var(--mandiri-blue-subtle) !important;
     }
 }

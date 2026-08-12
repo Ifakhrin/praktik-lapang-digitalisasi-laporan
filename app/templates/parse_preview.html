@@ -1,260 +1,257 @@
-<div class="mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="fw-bold text-dark mb-0">Hasil Pembacaan Laporan</h4>
+<div class="ws-panel">
+    <div class="ws-panel-header">
+        <h5 class="ws-panel-title">Hasil Pembacaan Laporan</h5>
         <span class="badge bg-primary fs-6">{{ preview_items|length }} Laporan Ditemukan</span>
     </div>
 
-    {% if session.get('batch_warnings') %}
-    <div class="alert alert-warning">
-        <h6 class="fw-bold mb-1">Peringatan Batch:</h6>
-        <ul class="mb-0 ps-3">
-            {% for bw in session.get('batch_warnings') %}
-            <li>{{ bw }}</li>
-            {% endfor %}
-        </ul>
-    </div>
-    {% endif %}
+    <div class="ws-panel-body">
+        {% if session.get('batch_warnings') %}
+        <div class="alert alert-warning mb-3">
+            <h6 class="fw-bold mb-1">Peringatan Batch:</h6>
+            <ul class="mb-0 ps-3">
+                {% for bw in session.get('batch_warnings') %}
+                <li>{{ bw }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
 
-    <form action="{{ url_for('reports.confirm_reports') }}" method="POST">
-        {% for item in preview_items %}
-        {% set idx = item.index %}
-        <div
-            class="preview-card shadow-sm border-start border-4 mb-4 {% if item.parse_status == 'GAGAL' %}border-danger{% elif item.parse_status == 'PERLU_KONFIRMASI' %}border-warning{% else %}border-success{% endif %} bg-white p-3 rounded">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h5 class="fw-bold mb-0">
-                    {{ item.unit_official_name }}
-                    {% if item.unit_code %}<span class="badge bg-secondary fs-6">({{ item.unit_code }})</span>{% endif %}
-                </h5>
-                <div>
-                    <span
-                        class="badge {% if item.parse_status == 'BERHASIL' %}bg-success{% elif item.parse_status == 'PERLU_KONFIRMASI' %}bg-warning text-dark{% else %}bg-danger{% endif %} me-2">
-                        {{ item.parse_status }}
-                    </span>
-                    <input type="date" name="report_date_{{ idx }}" class="form-control form-control-sm d-inline-block"
-                        style="width: auto;" value="{{ item.report_date }}">
+        <form action="{{ url_for('reports.confirm_reports') }}" method="POST">
+            {% for item in preview_items %}
+            {% set idx = item.index %}
+            <div class="p-3 border rounded mb-3 bg-white border-start border-4 {% if item.parse_status == 'GAGAL' %}border-danger{% elif item.parse_status == 'PERLU_KONFIRMASI' %}border-warning{% else %}border-success{% endif %}">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <h5 class="fw-bold text-dark mb-0">
+                        {{ item.unit_official_name }}
+                        {% if item.unit_code %}<span class="badge bg-secondary fs-6">({{ item.unit_code }})</span>{% endif %}
+                    </h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge {% if item.parse_status == 'BERHASIL' %}bg-success{% elif item.parse_status == 'PERLU_KONFIRMASI' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                            {{ item.parse_status }}
+                        </span>
+                        <input type="date" name="report_date_{{ idx }}" class="form-control form-control-sm" style="width: auto;" value="{{ item.report_date }}">
+                    </div>
                 </div>
-            </div>
 
-            {% if item.warnings %}
-            {% set relevant_warnings = [] %}
-            {% for w in item.warnings %}
-                {% if active_page == 'rencana' and ('Penagihan' in w or 'Visit Leads' in w or 'Section Booking' in w) %}
-                    {# Skip warnings realisasi di halaman Rencana #}
-                {% elif active_page == 'realisasi' and ('Rencana' in w or 'RENBOOK' in w or 'RENPEN' in w) %}
-                    {# Skip warnings rencana di halaman Realisasi #}
-                {% else %}
-                    {% set _ = relevant_warnings.append(w) %}
+                {% if item.warnings %}
+                {% set relevant_warnings = [] %}
+                {% for w in item.warnings %}
+                    {% if active_page == 'rencana' and ('Penagihan' in w or 'Visit Leads' in w or 'Section Booking' in w) %}
+                        {# Skip warnings realisasi di halaman Rencana #}
+                    {% elif active_page == 'realisasi' and ('Rencana' in w or 'RENBOOK' in w or 'RENPEN' in w) %}
+                        {# Skip warnings rencana di halaman Realisasi #}
+                    {% else %}
+                        {% set _ = relevant_warnings.append(w) %}
+                    {% endif %}
+                {% endfor %}
+
+                {% if relevant_warnings %}
+                <div class="alert alert-sm {% if item.parse_status == 'GAGAL' %}alert-danger{% else %}alert-warning{% endif %} py-2 px-3 mb-3">
+                    <strong class="d-block mb-1">Catatan Peringatan / Kesalahan:</strong>
+                    <ul class="mb-0 ps-3 small">
+                        {% for w in relevant_warnings %}
+                        <li>{{ w }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
                 {% endif %}
+                {% endif %}
+
+                <!-- RENCANA (PLAN) SECTION -->
+                {% if active_page != 'realisasi' %}
+                <div class="mb-3 border rounded p-2 bg-light">
+                    <h6 class="fw-bold text-primary mb-2">Rencana (Plan)</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm text-center align-middle mb-0 bg-white table-recap">
+                            <thead>
+                                <tr>
+                                    <th colspan="3">Plan Booking (Rp. Juta)</th>
+                                    <th colspan="3">Plan Penagihan 2A ke 1 (Rp. Juta)</th>
+                                    <th colspan="3">Plan Restru Kol 2</th>
+                                </tr>
+                                <tr>
+                                    <th>KUM</th>
+                                    <th>KUR</th>
+                                    <th>Blended</th>
+                                    <th>KUM</th>
+                                    <th>KUR</th>
+                                    <th>Blended</th>
+                                    <th>Rekening</th>
+                                    <th>Bade</th>
+                                    <th>Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <input type="number" name="plan_booking_kum_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.plan_booking.kum_amount if item.plan_booking else 0 }}" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="plan_booking_kur_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.plan_booking.kur_amount if item.plan_booking else 0 }}" min="0">
+                                    </td>
+                                    <td class="fw-bold text-primary">{{ item.plan_booking.blended_amount if item.plan_booking else 0 }}</td>
+
+                                    <td>
+                                        <input type="number" name="plan_collection_kum_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.plan_collection.kum_amount if item.plan_collection else 0 }}" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="plan_collection_kur_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.plan_collection.kur_amount if item.plan_collection else 0 }}" min="0">
+                                    </td>
+                                    <td class="fw-bold text-secondary">{{ item.plan_collection.blended_amount if item.plan_collection else 0 }}</td>
+
+                                    <td>
+                                        <input type="number" name="plan_restru_accounts_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.plan_restru.accounts if item.plan_restru and item.plan_restru.accounts is not none else '' }}"
+                                            placeholder="-" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="plan_restru_bade_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.plan_restru.bade if item.plan_restru and item.plan_restru.bade is not none else '' }}"
+                                            placeholder="-" min="0">
+                                    </td>
+                                    <td>
+                                        <textarea name="plan_restru_notes_{{ idx }}"
+                                            class="form-control form-control-sm text-start" rows="1"
+                                            placeholder="-">{{ item.plan_restru.notes if item.plan_restru and item.plan_restru.notes else '' }}</textarea>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <input type="hidden" name="plan_booking_kum_{{ idx }}" value="{{ item.plan_booking.kum_amount if item.plan_booking else 0 }}">
+                <input type="hidden" name="plan_booking_kur_{{ idx }}" value="{{ item.plan_booking.kur_amount if item.plan_booking else 0 }}">
+                <input type="hidden" name="plan_collection_kum_{{ idx }}" value="{{ item.plan_collection.kum_amount if item.plan_collection else 0 }}">
+                <input type="hidden" name="plan_collection_kur_{{ idx }}" value="{{ item.plan_collection.kur_amount if item.plan_collection else 0 }}">
+                <input type="hidden" name="plan_restru_accounts_{{ idx }}" value="{{ item.plan_restru.accounts if item.plan_restru and item.plan_restru.accounts is not none else '' }}">
+                <input type="hidden" name="plan_restru_bade_{{ idx }}" value="{{ item.plan_restru.bade if item.plan_restru and item.plan_restru.bade is not none else '' }}">
+                <input type="hidden" name="plan_restru_notes_{{ idx }}" value="{{ item.plan_restru.notes if item.plan_restru and item.plan_restru.notes else '' }}">
+                {% endif %}
+
+                <!-- REALISASI (ACTUAL) SECTION -->
+                {% if active_page != 'rencana' %}
+                <div class="mb-3 border rounded p-2 bg-light">
+                    <h6 class="fw-bold text-success mb-2">Realisasi (Actual)</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm text-center align-middle mb-0 bg-white table-recap">
+                            <thead>
+                                <tr>
+                                    <th colspan="3">Realisasi Booking (Rp. Juta)</th>
+                                    <th colspan="3">Penagihan 2A ke 1 (Rp. Juta)</th>
+                                    <th colspan="3">Visit Leads</th>
+                                    <th colspan="3">Restru Kol 2</th>
+                                </tr>
+                                <tr>
+                                    <th>KUM</th>
+                                    <th>KUR</th>
+                                    <th>Blended</th>
+                                    <th>KUM</th>
+                                    <th>KUR</th>
+                                    <th>Blended</th>
+                                    <th>KUM</th>
+                                    <th>KUR</th>
+                                    <th>Total</th>
+                                    <th>Rekening</th>
+                                    <th>Bade</th>
+                                    <th>Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <input type="number" name="booking_kum_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.booking.kum_amount }}" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="booking_kur_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.booking.kur_amount }}" min="0">
+                                    </td>
+                                    <td class="fw-bold text-primary">{{ item.booking.blended_amount }}</td>
+
+                                    <td>
+                                        <input type="number" name="collection_kum_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.collection.kum_amount }}" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="collection_kur_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.collection.kur_amount }}" min="0">
+                                    </td>
+                                    <td class="fw-bold text-secondary">{{ item.collection.blended_amount }}</td>
+
+                                    <td>
+                                        <input type="number" name="leads_kum_{{ idx }}"
+                                            class="form-control form-control-sm text-center" value="{{ item.leads.kum }}"
+                                            min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="leads_kur_{{ idx }}"
+                                            class="form-control form-control-sm text-center" value="{{ item.leads.kur }}"
+                                            min="0">
+                                    </td>
+                                    <td class="fw-bold text-dark">{{ item.leads.total }}</td>
+
+                                    <td>
+                                        <input type="number" name="restru_accounts_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.restru.accounts if item.restru.accounts is not none else '' }}"
+                                            placeholder="-" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="restru_bade_{{ idx }}"
+                                            class="form-control form-control-sm text-center"
+                                            value="{{ item.restru.bade if item.restru.bade is not none else '' }}"
+                                            placeholder="-" min="0">
+                                    </td>
+                                    <td>
+                                        <textarea name="restru_notes_{{ idx }}"
+                                            class="form-control form-control-sm text-start" rows="1"
+                                            placeholder="-">{{ item.restru.notes if item.restru.notes else '' }}</textarea>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <input type="hidden" name="booking_kum_{{ idx }}" value="{{ item.booking.kum_amount if item.booking else 0 }}">
+                <input type="hidden" name="booking_kur_{{ idx }}" value="{{ item.booking.kur_amount if item.booking else 0 }}">
+                <input type="hidden" name="collection_kum_{{ idx }}" value="{{ item.collection.kum_amount if item.collection else 0 }}">
+                <input type="hidden" name="collection_kur_{{ idx }}" value="{{ item.collection.kur_amount if item.collection else 0 }}">
+                <input type="hidden" name="leads_kum_{{ idx }}" value="{{ item.leads.kum if item.leads else 0 }}">
+                <input type="hidden" name="leads_kur_{{ idx }}" value="{{ item.leads.kur if item.leads else 0 }}">
+                <input type="hidden" name="restru_accounts_{{ idx }}" value="{{ item.restru.accounts if item.restru and item.restru.accounts is not none else '' }}">
+                <input type="hidden" name="restru_bade_{{ idx }}" value="{{ item.restru.bade if item.restru and item.restru.bade is not none else '' }}">
+                <input type="hidden" name="restru_notes_{{ idx }}" value="{{ item.restru.notes if item.restru and item.restru.notes else '' }}">
+                {% endif %}
+
+                <details>
+                    <summary class="text-secondary small cursor-pointer">Lihat Teks Laporan Asli (Raw Report)</summary>
+                    <pre class="bg-light p-2 mt-2 border rounded small" style="max-height: 150px; overflow-y: auto;">{{ item.raw_report_text }}</pre>
+                </details>
+            </div>
             {% endfor %}
 
-            {% if relevant_warnings %}
-            <div
-                class="alert alert-sm {% if item.parse_status == 'GAGAL' %}alert-danger{% else %}alert-warning{% endif %} py-2 px-3 mb-3">
-                <strong class="d-block mb-1">Catatan Peringatan / Kesalahan:</strong>
-                <ul class="mb-0 ps-3 small">
-                    {% for w in relevant_warnings %}
-                    <li>{{ w }}</li>
-                    {% endfor %}
-                </ul>
+            <div class="d-flex gap-2 my-3">
+                <button type="submit" class="btn btn-mandiri-primary fw-bold px-4">
+                    KONFIRMASI DAN SIMPAN
+                </button>
+                <button type="submit" formaction="{{ url_for('reports.reset_reports') }}" class="btn btn-mandiri-secondary">HAPUS HASIL PARSING</button>
             </div>
-            {% endif %}
-            {% endif %}
-
-            <!-- RENCANA (PLAN) SECTION -->
-            {% if active_page != 'realisasi' %}
-            <div class="mb-3 border rounded p-2 bg-light-subtle">
-                <h6 class="fw-bold text-primary mb-2">Rencana (Plan)</h6>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-sm text-center align-middle mb-0 bg-white">
-                        <thead class="table-primary">
-                            <tr>
-                                <th colspan="3">Plan Booking (Rp. Juta)</th>
-                                <th colspan="3">Plan Penagihan 2A ke 1 (Rp. Juta)</th>
-                                <th colspan="3">Plan Restru Kol 2</th>
-                            </tr>
-                            <tr>
-                                <th>KUM</th>
-                                <th>KUR</th>
-                                <th>Blended</th>
-                                <th>KUM</th>
-                                <th>KUR</th>
-                                <th>Blended</th>
-                                <th>Rekening</th>
-                                <th>Bade</th>
-                                <th>Keterangan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <input type="number" name="plan_booking_kum_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.plan_booking.kum_amount if item.plan_booking else 0 }}" min="0">
-                                </td>
-                                <td>
-                                    <input type="number" name="plan_booking_kur_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.plan_booking.kur_amount if item.plan_booking else 0 }}" min="0">
-                                </td>
-                                <td class="fw-bold table-light">{{ item.plan_booking.blended_amount if item.plan_booking else 0 }}</td>
-
-                                <td>
-                                    <input type="number" name="plan_collection_kum_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.plan_collection.kum_amount if item.plan_collection else 0 }}" min="0">
-                                </td>
-                                <td>
-                                    <input type="number" name="plan_collection_kur_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.plan_collection.kur_amount if item.plan_collection else 0 }}" min="0">
-                                </td>
-                                <td class="fw-bold table-light">{{ item.plan_collection.blended_amount if item.plan_collection else 0 }}</td>
-
-                                <td>
-                                    <input type="number" name="plan_restru_accounts_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.plan_restru.accounts if item.plan_restru and item.plan_restru.accounts is not none else '' }}"
-                                        placeholder="-" min="0">
-                                </td>
-                                <td>
-                                    <input type="number" name="plan_restru_bade_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.plan_restru.bade if item.plan_restru and item.plan_restru.bade is not none else '' }}"
-                                        placeholder="-" min="0">
-                                </td>
-                                <td>
-                                    <textarea name="plan_restru_notes_{{ idx }}"
-                                        class="form-control form-control-sm text-start" rows="1"
-                                        placeholder="-">{{ item.plan_restru.notes if item.plan_restru and item.plan_restru.notes else '' }}</textarea>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            {% else %}
-            <input type="hidden" name="plan_booking_kum_{{ idx }}" value="{{ item.plan_booking.kum_amount if item.plan_booking else 0 }}">
-            <input type="hidden" name="plan_booking_kur_{{ idx }}" value="{{ item.plan_booking.kur_amount if item.plan_booking else 0 }}">
-            <input type="hidden" name="plan_collection_kum_{{ idx }}" value="{{ item.plan_collection.kum_amount if item.plan_collection else 0 }}">
-            <input type="hidden" name="plan_collection_kur_{{ idx }}" value="{{ item.plan_collection.kur_amount if item.plan_collection else 0 }}">
-            <input type="hidden" name="plan_restru_accounts_{{ idx }}" value="{{ item.plan_restru.accounts if item.plan_restru and item.plan_restru.accounts is not none else '' }}">
-            <input type="hidden" name="plan_restru_bade_{{ idx }}" value="{{ item.plan_restru.bade if item.plan_restru and item.plan_restru.bade is not none else '' }}">
-            <input type="hidden" name="plan_restru_notes_{{ idx }}" value="{{ item.plan_restru.notes if item.plan_restru and item.plan_restru.notes else '' }}">
-            {% endif %}
-
-            <!-- REALISASI (ACTUAL) SECTION -->
-            {% if active_page != 'rencana' %}
-            <div class="mb-3 border rounded p-2 bg-light-subtle">
-                <h6 class="fw-bold text-success mb-2">Realisasi (Actual)</h6>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-sm text-center align-middle mb-0 bg-white">
-                        <thead class="table-success">
-                            <tr>
-                                <th colspan="3">Realisasi Booking (Rp. Juta)</th>
-                                <th colspan="3">Penagihan 2A ke 1 (Rp. Juta)</th>
-                                <th colspan="3">Visit Leads</th>
-                                <th colspan="3">Restru Kol 2</th>
-                            </tr>
-                            <tr>
-                                <th>KUM</th>
-                                <th>KUR</th>
-                                <th>Blended</th>
-                                <th>KUM</th>
-                                <th>KUR</th>
-                                <th>Blended</th>
-                                <th>KUM</th>
-                                <th>KUR</th>
-                                <th>Total</th>
-                                <th>Rekening</th>
-                                <th>Bade</th>
-                                <th>Keterangan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <input type="number" name="booking_kum_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.booking.kum_amount }}" min="0">
-                                </td>
-                                <td>
-                                    <input type="number" name="booking_kur_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.booking.kur_amount }}" min="0">
-                                </td>
-                                <td class="fw-bold table-light">{{ item.booking.blended_amount }}</td>
-
-                                <td>
-                                    <input type="number" name="collection_kum_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.collection.kum_amount }}" min="0">
-                                </td>
-                                <td>
-                                    <input type="number" name="collection_kur_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.collection.kur_amount }}" min="0">
-                                </td>
-                                <td class="fw-bold table-light">{{ item.collection.blended_amount }}</td>
-
-                                <td>
-                                    <input type="number" name="leads_kum_{{ idx }}"
-                                        class="form-control form-control-sm text-center" value="{{ item.leads.kum }}"
-                                        min="0">
-                                </td>
-                                <td>
-                                    <input type="number" name="leads_kur_{{ idx }}"
-                                        class="form-control form-control-sm text-center" value="{{ item.leads.kur }}"
-                                        min="0">
-                                </td>
-                                <td class="fw-bold table-light">{{ item.leads.total }}</td>
-
-                                <td>
-                                    <input type="number" name="restru_accounts_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.restru.accounts if item.restru.accounts is not none else '' }}"
-                                        placeholder="-" min="0">
-                                </td>
-                                <td>
-                                    <input type="number" name="restru_bade_{{ idx }}"
-                                        class="form-control form-control-sm text-center"
-                                        value="{{ item.restru.bade if item.restru.bade is not none else '' }}"
-                                        placeholder="-" min="0">
-                                </td>
-                                <td>
-                                    <textarea name="restru_notes_{{ idx }}"
-                                        class="form-control form-control-sm text-start" rows="1"
-                                        placeholder="-">{{ item.restru.notes if item.restru.notes else '' }}</textarea>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            {% else %}
-            <input type="hidden" name="booking_kum_{{ idx }}" value="{{ item.booking.kum_amount if item.booking else 0 }}">
-            <input type="hidden" name="booking_kur_{{ idx }}" value="{{ item.booking.kur_amount if item.booking else 0 }}">
-            <input type="hidden" name="collection_kum_{{ idx }}" value="{{ item.collection.kum_amount if item.collection else 0 }}">
-            <input type="hidden" name="collection_kur_{{ idx }}" value="{{ item.collection.kur_amount if item.collection else 0 }}">
-            <input type="hidden" name="leads_kum_{{ idx }}" value="{{ item.leads.kum if item.leads else 0 }}">
-            <input type="hidden" name="leads_kur_{{ idx }}" value="{{ item.leads.kur if item.leads else 0 }}">
-            <input type="hidden" name="restru_accounts_{{ idx }}" value="{{ item.restru.accounts if item.restru and item.restru.accounts is not none else '' }}">
-            <input type="hidden" name="restru_bade_{{ idx }}" value="{{ item.restru.bade if item.restru and item.restru.bade is not none else '' }}">
-            <input type="hidden" name="restru_notes_{{ idx }}" value="{{ item.restru.notes if item.restru and item.restru.notes else '' }}">
-            {% endif %}
-
-            <details>
-                <summary class="text-secondary small cursor-pointer">Lihat Teks Laporan Asli (Raw Report)</summary>
-                <pre class="bg-light p-2 mt-2 border rounded small"
-                    style="max-height: 150px; overflow-y: auto;">{{ item.raw_report_text }}</pre>
-            </details>
-        </div>
-        {% endfor %}
-
-        <div class="d-flex gap-2 my-3">
-            <button type="submit" class="btn btn-success fw-bold px-4">
-                Konfirmasi dan Simpan
-            </button>
-            <button type="submit" formaction="{{ url_for('reports.reset_reports') }}" class="btn btn-outline-secondary">Hapus Hasil Parsing</button>
-        </div>
-    </form>
+        </form>
+    </div>
 </div>

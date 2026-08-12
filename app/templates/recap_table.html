@@ -1,9 +1,9 @@
-<div class="mt-4">
+<div class="d-flex flex-column gap-3 mt-3">
     <!-- TOOLBAR ATAS: Tanggal & Action Buttons -->
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h4 class="fw-bold text-white mb-0">Rekap Laporan Harian</h4>
+    <div class="ws-toolbar">
+        <h4 class="fw-bold text-dark mb-0">Rekap Laporan Harian</h4>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <label for="recapDateFilter" class="form-label mb-0 fw-semibold text-dark">Tanggal:</label>
+            <label for="recapDateFilter" class="form-label mb-0 fw-semibold text-secondary">Tanggal:</label>
             <input type="date" id="recapDateFilter" class="form-control form-control-sm" style="width: auto;"
                 value="{{ selected_date }}" onchange="window.location.href='/recap/' + this.value;">
 
@@ -11,7 +11,7 @@
             <select class="form-select form-select-sm" style="width: auto;"
                 onchange="if(this.value) window.location.href='/recap/' + this.value;"
                 title="Pilih tanggal dari riwayat laporan yang tersimpan">
-                <option value="">-- Riwayat Tanggal --</option>
+                <option value="">Riwayat Tanggal</option>
                 {% for d_item in recap.available_dates %}
                 <option value="{{ d_item }}" {% if d_item==selected_date %}selected{% endif %}>
                     {{ d_item }}
@@ -21,38 +21,38 @@
             {% endif %}
 
             <!-- Tombol Salin WA Format -->
-            <button onclick="copyWAText('{{ selected_date }}')" class="btn btn-sm btn-mandiri-primary text-nowrap"
+            <button onclick="copyWAText('{{ selected_date }}')" class="btn btn-mandiri-primary btn-sm text-nowrap"
                 title="Salin rekap dalam format pesan WhatsApp">
-                Salin WA
+                SALIN WA
             </button>
 
-            <!-- Tombol Unduh Excel Per Tanggal Ini (Multi-sheet: Rencana & Realisasi) -->
+            <!-- Tombol Unduh Excel Per Tanggal Ini -->
             <a href="{{ url_for('recap.export_excel', report_date=selected_date) }}"
-                class="btn btn-sm btn-mandiri-gold text-nowrap"
+                class="btn btn-mandiri-gold btn-sm text-nowrap"
                 title="Unduh Excel 2 Sheets (Sheet 1: Rencana, Sheet 2: Realisasi) tanggal {{ selected_date }}">
-                Excel (2 Sheets) (.xlsx)
+                EXCEL (2 SHEETS)
             </a>
 
             <!-- Tombol Unduh Seluruh Rekap (Semua Tanggal) -->
             <a href="{{ url_for('recap.export_excel_all') }}"
-                class="btn btn-sm btn-outline-primary fw-semibold text-nowrap"
+                class="btn btn-mandiri-secondary btn-sm text-nowrap"
                 title="Unduh seluruh riwayat rekap ke dalam 1 file Excel">
-                Semua Tanggal (.xlsx)
+                SEMUA TANGGAL
             </a>
 
             <!-- Tombol Backup Database SQLite -->
             <a href="{{ url_for('recap.backup_database') }}"
-                class="btn btn-sm btn-outline-secondary fw-semibold text-nowrap"
+                class="btn btn-mandiri-secondary btn-sm text-nowrap"
                 title="Unduh file backup database SQLite (app.db)">
-                Backup DB
+                BACKUP DB
             </a>
 
             <!-- Tombol Hapus/Reset Data Rekap Tanggal Ini -->
             <form action="{{ url_for('recap.delete_all_recap_for_date', report_date=selected_date) }}" method="POST"
                 onsubmit="return confirm('Apakah Anda yakin ingin menghapus/mereset seluruh data laporan rekap tanggal {{ selected_date }}?');"
                 class="d-inline">
-                <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold text-nowrap">
-                    Reset Tanggal Ini
+                <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">
+                    RESET TANGGAL INI
                 </button>
             </form>
         </div>
@@ -69,16 +69,15 @@
     {% if recap and recap.unit_rows and ((recap.cluster_summary and recap.cluster_summary.submitted_count > 0) or
     (recap.plan_cluster_summary and (recap.plan_cluster_summary.booking_blended > 0 or
     recap.plan_cluster_summary.collection_blended > 0))) %}
-    <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="fw-bold mb-0" style="color: var(--mandiri-navy);">Dashboard Visualisasi Gabungan (Rencana vs
-                Realisasi) {{ selected_date }}</h6>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse"
+    <div class="ws-panel">
+        <div class="ws-panel-header">
+            <h5 class="ws-panel-title">Dashboard Visualisasi Gabungan (Rencana vs Realisasi) {{ selected_date }}</h5>
+            <button class="btn btn-sm btn-mandiri-secondary" type="button" data-bs-toggle="collapse"
                 data-bs-target="#combinedChartCollapse">
                 Buka / Tutup Grafik
             </button>
         </div>
-        <div class="collapse show" id="combinedChartCollapse">
+        <div class="collapse show ws-panel-body" id="combinedChartCollapse">
             <div class="row g-3 mt-1">
                 <div class="col-lg-6">
                     <div class="card p-3 h-100 border bg-light shadow-sm">
@@ -614,8 +613,8 @@
                     </div>
                 </div>
                 <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-warning btn-sm fw-bold">💾 Simpan Perubahan</button>
+                    <button type="button" class="btn btn-mandiri-secondary btn-sm" data-bs-dismiss="modal">BATAL</button>
+                    <button type="submit" class="btn btn-mandiri-gold btn-sm fw-bold">SIMPAN PERUBAHAN</button>
                 </div>
             </form>
         </div>
@@ -656,7 +655,7 @@
         fetch(`/recap/report/${reportId}/revisions`)
             .then(res => res.json())
             .then(data => {
-                document.getElementById('revisionModalLabel').innerText = `📜 Riwayat Edit: ${data.unit_name} (${data.report_date})`;
+                document.getElementById('revisionModalLabel').innerText = `Riwayat Edit: ${data.unit_name} (${data.report_date})`;
                 if (!data.revisions || data.revisions.length === 0) {
                     modalBody.innerHTML = `<div class="alert alert-secondary text-center mb-0">Belum ada riwayat editan sebelumnya. Laporan ini tersimpan dari versi awal.</div>`;
                     return;
@@ -668,7 +667,7 @@
                     <div class="list-group-item">
                         <div class="d-flex w-100 justify-content-between align-items-center mb-1">
                             <h6 class="mb-0 fw-bold text-primary">Revisi #${data.revisions.length - idx}</h6>
-                            <small class="text-muted">🕒 ${rev.changed_at}</small>
+                            <small class="text-muted">${rev.changed_at}</small>
                         </div>
                         <p class="mb-1 text-secondary small"><strong>Catatan:</strong> ${rev.change_note}</p>
                         <div class="bg-light p-2 rounded border font-monospace small" style="white-space: pre-wrap; max-height:120px; overflow-y:auto;">${rev.previous_raw_report || '-'}</div>
@@ -688,7 +687,7 @@
         const btn = e.target.closest('.btn-edit-report');
         if (btn) {
             const ds = btn.dataset;
-            document.getElementById('editReportModalLabel').innerText = `✏️ Edit Laporan Unit: ${ds.unitName}`;
+            document.getElementById('editReportModalLabel').innerText = `Edit Laporan Unit: ${ds.unitName}`;
             document.getElementById('editReportForm').action = `/recap/report/${ds.reportId}/edit`;
 
             // Realisasi

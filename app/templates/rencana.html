@@ -1,255 +1,253 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- BAGIAN 1: INPUT LAPORAN RENCANA BOOKING -->
-<div class="card shadow-sm mb-4 border-0">
-    <div class="card-header text-white fw-bold d-flex justify-content-between align-items-center" style="background-color: var(--mandiri-midnight) !important;">
-        <span>Input Laporan Rencana Booking</span>
-        <span class="badge bg-warning text-dark fs-7">Sheet 1</span>
-    </div>
-    <div class="card-body bg-white">
-        <form action="{{ url_for('reports.parse_reports') }}" method="POST">
-            <input type="hidden" name="source_page" value="rencana">
-            <div class="row mb-3">
-                <div class="col-md-4">
-                    <label for="manual_date" class="form-label fw-semibold text-secondary">Tanggal Rekap (Opsional)</label>
-                    <input type="date" class="form-control" id="manual_date" name="manual_date"
-                        value="{{ selected_date }}">
-                    <div class="form-text">Dapat terdeteksi otomatis dari teks laporan.</div>
-                </div>
-            </div>
-            <style>
-                #raw_plan_text::placeholder {
-                    color: rgba(0, 0, 0, 0.25);
-                }
-            </style>
-            <div class="mb-3">
-                <label for="raw_plan_text" class="form-label fw-semibold" style="color: var(--mandiri-navy);">
-                    Tempel Teks Laporan Rencana
-                </label>
-                <textarea class="form-control font-monospace border-subtle" id="raw_plan_text" name="raw_plan_text" rows="7"
-                    placeholder="Tempelkan laporan Rencana Booking di sini...&#10;Contoh:&#10;LAPORAN RENCANA BOOKING Jambu 27/07/2026&#10;Renbook: KUM 50, KUR 100&#10;...">{{ raw_plan_text }}</textarea>
-            </div>
-
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-mandiri-primary px-4">Proses Rencana</button>
-                <button type="submit" formaction="{{ url_for('reports.reset_reports') }}"
-                    class="btn btn-outline-secondary">Reset</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- BAGIAN 2: HASIL PEMBACAAN LAPORAN (PREVIEW) -->
-{% if preview_items %}
-{% include "parse_preview.html" %}
-{% endif %}
-
-<!-- BAGIAN 3: TABEL REKAP & DASHBOARD RENCANA BOOKING (SHEET 1) -->
-{% if recap and recap.unit_rows %}
-<!-- DASHBOARD VISUALISASI RENCANA CHART.JS -->
-{% if recap.plan_cluster_summary and (recap.plan_cluster_summary.booking_blended > 0 or recap.plan_cluster_summary.collection_blended > 0) %}
-<div class="card p-3 mb-4 shadow-sm border-0 bg-white">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="fw-bold mb-0" style="color: var(--mandiri-navy);">Dashboard Visualisasi Rencana {{ selected_date }}</h6>
-        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse"
-            data-bs-target="#planChartCollapse">
-            Buka / Tutup Grafik
-        </button>
-    </div>
-    <div class="collapse show" id="planChartCollapse">
-        <div class="row g-3 mt-1">
-            <div class="col-lg-7">
-                <div class="card p-3 h-100 border bg-light shadow-sm">
-                    <h6 class="text-center fw-bold text-dark mb-3">Target Rencana Booking vs Penagihan 2A-1 Per Unit (Rp. Juta)</h6>
-                    <div style="position: relative; height:240px;">
-                        <canvas id="barPlanBookingCollectionChart"></canvas>
+<div class="d-flex flex-column gap-3">
+    <!-- BAGIAN 1: INPUT LAPORAN RENCANA BOOKING -->
+    <div class="ws-panel">
+        <div class="ws-panel-header">
+            <h5 class="ws-panel-title">Input Laporan Rencana Booking</h5>
+            <span class="badge bg-warning text-dark fs-7">Sheet 1</span>
+        </div>
+        <div class="ws-panel-body">
+            <form action="{{ url_for('reports.parse_reports') }}" method="POST">
+                <input type="hidden" name="source_page" value="rencana">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label for="manual_date" class="form-label">Tanggal Rekap (Opsional)</label>
+                        <input type="date" class="form-control" id="manual_date" name="manual_date"
+                            value="{{ selected_date }}">
+                        <div class="form-text">Dapat terdeteksi otomatis dari teks laporan.</div>
                     </div>
                 </div>
-            </div>
-            <div class="col-lg-5">
-                <div class="card p-3 h-100 border bg-light shadow-sm">
-                    <h6 class="text-center fw-bold text-dark mb-3">Komposisi Target Booking Cluster (KUM vs KUR)</h6>
-                    <div style="position: relative; height:240px;" class="d-flex justify-content-center">
-                        <canvas id="doughnutPlanBookingChart"></canvas>
-                    </div>
+                <div class="mb-3">
+                    <label for="raw_plan_text" class="form-label">
+                        Tempel Teks Laporan Rencana
+                    </label>
+                    <textarea class="form-control font-monospace" id="raw_plan_text" name="raw_plan_text" rows="7"
+                        placeholder="Tempelkan laporan Rencana Booking di sini...&#10;Contoh:&#10;LAPORAN RENCANA BOOKING Jambu 27/07/2026&#10;Renbook: KUM 50, KUR 100&#10;...">{{ raw_plan_text }}</textarea>
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
 
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const labels = [{% for r in recap.unit_rows %}{% if r.has_plan_report %}"{{ r.code }}",{% endif %}{% endfor %}];
-        const planBookingData = [{% for r in recap.unit_rows %}{% if r.has_plan_report %}{{ r.plan_booking_blended }},{% endif %}{% endfor %}];
-        const planCollectionData = [{% for r in recap.unit_rows %}{% if r.has_plan_report %}{{ r.plan_collection_blended }},{% endif %}{% endfor %}];
-
-        const ctxBar = document.getElementById('barPlanBookingCollectionChart');
-        if (ctxBar) {
-            new Chart(ctxBar, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [
-                        {
-                            label: 'Rencana Booking Blended',
-                            data: planBookingData,
-                            backgroundColor: '#003B73',
-                            borderColor: '#002244',
-                            borderWidth: 1
-                        },
-                        {
-                            label: 'Rencana Penagihan 2A-1 Blended',
-                            data: planCollectionData,
-                            backgroundColor: '#F2A900',
-                            borderColor: '#D49400',
-                            borderWidth: 1
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: { beginAtZero: true }
-                    }
-                }
-            });
-        }
-
-        const ctxDoughnut = document.getElementById('doughnutPlanBookingChart');
-        if (ctxDoughnut) {
-            new Chart(ctxDoughnut, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Rencana KUM', 'Rencana KUR'],
-                    datasets: [{
-                        data: [{{ recap.plan_cluster_summary.booking_kum }}, {{ recap.plan_cluster_summary.booking_kur }}],
-                        backgroundColor: ['#003B73', '#F2A900']
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false
-                }
-            });
-        }
-    });
-</script>
-{% endif %}
-
-<div class="card p-3 mb-4 shadow-sm card-recap-main bg-white" id="recapPlanTableContainer">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <div>
-            <h5 class="fw-bold mb-1 text-dark">BOGOR 2 Rencana Booking {{ selected_date }}</h5>
-            <span class="badge bg-secondary fs-7">(Rp. Juta)</span>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-            <a href="{{ url_for('recap.export_excel', report_date=selected_date) }}"
-                class="btn btn-sm btn-mandiri-gold text-nowrap"
-                title="Unduh Excel 2 Sheets (Sheet 1: Rencana, Sheet 2: Realisasi)">
-                Unduh Excel (2 Sheets)
-            </a>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-mandiri-primary px-4">PROSES RENCANA</button>
+                    <button type="submit" formaction="{{ url_for('reports.reset_reports') }}"
+                        class="btn btn-mandiri-secondary">RESET</button>
+                </div>
+            </form>
         </div>
     </div>
 
-    <div class="table-responsive">
-        <table class="table table-bordered table-striped text-center align-middle table-recap">
-            <thead class="table-dark text-nowrap">
-                <tr>
-                    <th rowspan="2" class="align-middle">CLUSTER</th>
-                    <th rowspan="2" class="align-middle">Unit</th>
-                    <th colspan="3">Booking</th>
-                    <th colspan="3">Penagihan Kol 2A ke 1</th>
-                    <th colspan="3">Restru Kol 2</th>
-                    <th rowspan="2" class="align-middle" style="width: 90px; min-width: 90px;">Aksi</th>
-                </tr>
-                <tr>
-                    <th>KUM</th>
-                    <th>KUR</th>
-                    <th>Blended</th>
-                    <th>KUM</th>
-                    <th>KUR</th>
-                    <th>Blended</th>
-                    <th>Rekening</th>
-                    <th>Bade</th>
-                    <th>Keterangan</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Baris Total Cluster BOGOR 2 (Rencana) -->
-                <tr class="fw-bold tr-mandiri-summary border-bottom border-2 border-primary">
-                    <td>-</td>
-                    <td class="text-start">BOGOR 2</td>
-                    <td>{{ recap.plan_cluster_summary.booking_kum if recap.plan_cluster_summary else 0 }}</td>
-                    <td>{{ recap.plan_cluster_summary.booking_kur if recap.plan_cluster_summary else 0 }}</td>
-                    <td>{{ recap.plan_cluster_summary.booking_blended if recap.plan_cluster_summary else 0 }}</td>
-                    <td>{{ recap.plan_cluster_summary.collection_kum if recap.plan_cluster_summary else 0 }}</td>
-                    <td>{{ recap.plan_cluster_summary.collection_kur if recap.plan_cluster_summary else 0 }}</td>
-                    <td>{{ recap.plan_cluster_summary.collection_blended if recap.plan_cluster_summary else 0 }}</td>
-                    <td>{{ recap.plan_cluster_summary.restru_accounts if recap.plan_cluster_summary and recap.plan_cluster_summary.restru_accounts else '-' }}</td>
-                    <td>{{ recap.plan_cluster_summary.restru_bade if recap.plan_cluster_summary and recap.plan_cluster_summary.restru_bade else '-' }}</td>
-                    <td>-</td>
-                    <td>-</td>
-                </tr>
+    <!-- BAGIAN 2: HASIL PEMBACAAN LAPORAN (PREVIEW) -->
+    {% if preview_items %}
+    {% include "parse_preview.html" %}
+    {% endif %}
 
-                {% for row in recap.unit_rows %}
-                <tr>
-                    <td>{{ row.code }}</td>
-                    <td class="text-start">{{ row.official_name }}</td>
-                    {% if row.has_plan_report %}
-                    <td>{{ row.plan_booking_kum }}</td>
-                    <td>{{ row.plan_booking_kur }}</td>
-                    <td class="fw-bold" style="color: var(--mandiri-navy);">{{ row.plan_booking_blended }}</td>
-                    <td>{{ row.plan_collection_kum }}</td>
-                    <td>{{ row.plan_collection_kur }}</td>
-                    <td class="fw-bold" style="color: var(--mandiri-blue-subtle);">{{ row.plan_collection_blended }}</td>
-                    <td>{{ row.plan_restru_accounts if row.plan_restru_accounts is not none else '-' }}</td>
-                    <td>{{ row.plan_restru_bade if row.plan_restru_bade is not none else '-' }}</td>
-                    <td><span class="badge bg-secondary text-wrap text-start" style="white-space: pre-line;">{{ row.plan_restru_notes if row.plan_restru_notes else '-' }}</span></td>
-                    <td>
-                        <div class="d-flex gap-1 justify-content-center">
-                            <button class="btn btn-sm btn-outline-warning py-0 px-1 btn-edit-report"
-                                title="Edit Data Laporan Unit" data-report-id="{{ row.report_id }}"
-                                data-unit-name="{{ row.official_name }}"
-                                data-booking-kum="{{ row.booking_kum }}"
-                                data-booking-kur="{{ row.booking_kur }}"
-                                data-collection-kum="{{ row.collection_kum }}"
-                                data-collection-kur="{{ row.collection_kur }}"
-                                data-leads-kum="{{ row.leads_kum }}" data-leads-kur="{{ row.leads_kur }}"
-                                data-restru-accounts="{{ row.restru_accounts if row.restru_accounts is not none else '' }}"
-                                data-restru-bade="{{ row.restru_bade if row.restru_bade is not none else '' }}"
-                                data-restru-notes="{{ row.restru_notes if row.restru_notes else '' }}"
-                                data-plan-booking-kum="{{ row.plan_booking_kum }}"
-                                data-plan-booking-kur="{{ row.plan_booking_kur }}"
-                                data-plan-collection-kum="{{ row.plan_collection_kum }}"
-                                data-plan-collection-kur="{{ row.plan_collection_kur }}"
-                                data-plan-restru-accounts="{{ row.plan_restru_accounts if row.plan_restru_accounts is not none else '' }}"
-                                data-plan-restru-bade="{{ row.plan_restru_bade if row.plan_restru_bade is not none else '' }}"
-                                data-plan-restru-notes="{{ row.plan_restru_notes if row.plan_restru_notes else '' }}">
-                                Edit
-                            </button>
+    <!-- BAGIAN 3: TABEL REKAP & DASHBOARD RENCANA BOOKING (SHEET 1) -->
+    {% if recap and recap.unit_rows %}
+    <!-- DASHBOARD VISUALISASI RENCANA CHART.JS -->
+    {% if recap.plan_cluster_summary and (recap.plan_cluster_summary.booking_blended > 0 or recap.plan_cluster_summary.collection_blended > 0) %}
+    <div class="ws-panel">
+        <div class="ws-panel-header">
+            <h5 class="ws-panel-title">Dashboard Visualisasi Rencana {{ selected_date }}</h5>
+            <button class="btn btn-sm btn-mandiri-secondary" type="button" data-bs-toggle="collapse"
+                data-bs-target="#planChartCollapse">
+                Buka / Tutup Grafik
+            </button>
+        </div>
+        <div class="collapse show ws-panel-body" id="planChartCollapse">
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <div class="p-3 border rounded bg-light">
+                        <h6 class="text-center fw-bold text-dark mb-3">Target Rencana Booking vs Penagihan 2A-1 Per Unit (Rp. Juta)</h6>
+                        <div style="position: relative; height:240px;">
+                            <canvas id="barPlanBookingCollectionChart"></canvas>
                         </div>
-                    </td>
-                    {% else %}
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    {% endif %}
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="p-3 border rounded bg-light">
+                        <h6 class="text-center fw-bold text-dark mb-3">Komposisi Target Booking Cluster (KUM vs KUR)</h6>
+                        <div style="position: relative; height:240px;" class="d-flex justify-content-center">
+                            <canvas id="doughnutPlanBookingChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
-{% endif %}
 
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const labels = [{% for r in recap.unit_rows %}{% if r.has_plan_report %}"{{ r.code }}",{% endif %}{% endfor %}];
+            const planBookingData = [{% for r in recap.unit_rows %}{% if r.has_plan_report %}{{ r.plan_booking_blended }},{% endif %}{% endfor %}];
+            const planCollectionData = [{% for r in recap.unit_rows %}{% if r.has_plan_report %}{{ r.plan_collection_blended }},{% endif %}{% endfor %}];
+
+            const ctxBar = document.getElementById('barPlanBookingCollectionChart');
+            if (ctxBar) {
+                new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Rencana Booking Blended',
+                                data: planBookingData,
+                                backgroundColor: '#002B54',
+                                borderColor: '#001D3D',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'Rencana Penagihan 2A-1 Blended',
+                                data: planCollectionData,
+                                backgroundColor: '#F2A900',
+                                borderColor: '#D49400',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            const ctxDoughnut = document.getElementById('doughnutPlanBookingChart');
+            if (ctxDoughnut) {
+                new Chart(ctxDoughnut, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Rencana KUM', 'Rencana KUR'],
+                        datasets: [{
+                            data: [{{ recap.plan_cluster_summary.booking_kum }}, {{ recap.plan_cluster_summary.booking_kur }}],
+                            backgroundColor: ['#002B54', '#F2A900']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+        });
+    </script>
+    {% endif %}
+
+    <div class="ws-panel" id="recapPlanTableContainer">
+        <div class="ws-panel-header">
+            <div>
+                <h5 class="ws-panel-title">BOGOR 2 Rencana Booking {{ selected_date }}</h5>
+                <span class="badge bg-secondary fs-7">(Rp. Juta)</span>
+            </div>
+            <div>
+                <a href="{{ url_for('recap.export_excel', report_date=selected_date) }}"
+                    class="btn btn-mandiri-gold btn-sm"
+                    title="Unduh Excel 2 Sheets (Sheet 1: Rencana, Sheet 2: Realisasi)">
+                    UNDUH EXCEL (2 SHEETS)
+                </a>
+            </div>
+        </div>
+
+        <div class="ws-panel-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped text-center align-middle table-recap mb-0">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" class="align-middle">CLUSTER</th>
+                            <th rowspan="2" class="align-middle">Unit</th>
+                            <th colspan="3">Booking</th>
+                            <th colspan="3">Penagihan Kol 2A ke 1</th>
+                            <th colspan="3">Restru Kol 2</th>
+                            <th rowspan="2" class="align-middle" style="width: 90px; min-width: 90px;">Aksi</th>
+                        </tr>
+                        <tr>
+                            <th>KUM</th>
+                            <th>KUR</th>
+                            <th>Blended</th>
+                            <th>KUM</th>
+                            <th>KUR</th>
+                            <th>Blended</th>
+                            <th>Rekening</th>
+                            <th>Bade</th>
+                            <th>Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Baris Total Cluster BOGOR 2 (Rencana) -->
+                        <tr class="fw-bold tr-mandiri-summary">
+                            <td>-</td>
+                            <td class="text-start">BOGOR 2</td>
+                            <td>{{ recap.plan_cluster_summary.booking_kum if recap.plan_cluster_summary else 0 }}</td>
+                            <td>{{ recap.plan_cluster_summary.booking_kur if recap.plan_cluster_summary else 0 }}</td>
+                            <td>{{ recap.plan_cluster_summary.booking_blended if recap.plan_cluster_summary else 0 }}</td>
+                            <td>{{ recap.plan_cluster_summary.collection_kum if recap.plan_cluster_summary else 0 }}</td>
+                            <td>{{ recap.plan_cluster_summary.collection_kur if recap.plan_cluster_summary else 0 }}</td>
+                            <td>{{ recap.plan_cluster_summary.collection_blended if recap.plan_cluster_summary else 0 }}</td>
+                            <td>{{ recap.plan_cluster_summary.restru_accounts if recap.plan_cluster_summary and recap.plan_cluster_summary.restru_accounts else '-' }}</td>
+                            <td>{{ recap.plan_cluster_summary.restru_bade if recap.plan_cluster_summary and recap.plan_cluster_summary.restru_bade else '-' }}</td>
+                            <td>-</td>
+                            <td>-</td>
+                        </tr>
+
+                        {% for row in recap.unit_rows %}
+                        <tr>
+                            <td>{{ row.code }}</td>
+                            <td class="text-start">{{ row.official_name }}</td>
+                            {% if row.has_plan_report %}
+                            <td>{{ row.plan_booking_kum }}</td>
+                            <td>{{ row.plan_booking_kur }}</td>
+                            <td class="fw-bold text-primary">{{ row.plan_booking_blended }}</td>
+                            <td>{{ row.plan_collection_kum }}</td>
+                            <td>{{ row.plan_collection_kur }}</td>
+                            <td class="fw-bold text-secondary">{{ row.plan_collection_blended }}</td>
+                            <td>{{ row.plan_restru_accounts if row.plan_restru_accounts is not none else '-' }}</td>
+                            <td>{{ row.plan_restru_bade if row.plan_restru_bade is not none else '-' }}</td>
+                            <td><span class="badge bg-secondary text-wrap text-start" style="white-space: pre-line;">{{ row.plan_restru_notes if row.plan_restru_notes else '-' }}</span></td>
+                            <td>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button class="btn btn-sm btn-mandiri-secondary py-0 px-2 btn-edit-report"
+                                        title="Edit Data Laporan Unit" data-report-id="{{ row.report_id }}"
+                                        data-unit-name="{{ row.official_name }}"
+                                        data-booking-kum="{{ row.booking_kum }}"
+                                        data-booking-kur="{{ row.booking_kur }}"
+                                        data-collection-kum="{{ row.collection_kum }}"
+                                        data-collection-kur="{{ row.collection_kur }}"
+                                        data-leads-kum="{{ row.leads_kum }}" data-leads-kur="{{ row.leads_kur }}"
+                                        data-restru-accounts="{{ row.restru_accounts if row.restru_accounts is not none else '' }}"
+                                        data-restru-bade="{{ row.restru_bade if row.restru_bade is not none else '' }}"
+                                        data-restru-notes="{{ row.restru_notes if row.restru_notes else '' }}"
+                                        data-plan-booking-kum="{{ row.plan_booking_kum }}"
+                                        data-plan-booking-kur="{{ row.plan_booking_kur }}"
+                                        data-plan-collection-kum="{{ row.plan_collection_kum }}"
+                                        data-plan-collection-kur="{{ row.plan_collection_kur }}"
+                                        data-plan-restru-accounts="{{ row.plan_restru_accounts if row.plan_restru_accounts is not none else '' }}"
+                                        data-plan-restru-bade="{{ row.plan_restru_bade if row.plan_restru_bade is not none else '' }}"
+                                        data-plan-restru-notes="{{ row.plan_restru_notes if row.plan_restru_notes else '' }}">
+                                        EDIT
+                                    </button>
+                                </div>
+                            </td>
+                            {% else %}
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}

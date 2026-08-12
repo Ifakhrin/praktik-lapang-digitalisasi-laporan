@@ -229,6 +229,7 @@ def populate_plan_sheet(ws, report_date_str: str):
 
     # Row 2: Subtitle
     ws.merge_cells("A2:K2")
+    ws["A2"] = "(Rp. Juta)"
     ws["A2"].font = subtitle_font
     ws["A2"].alignment = center_align
 

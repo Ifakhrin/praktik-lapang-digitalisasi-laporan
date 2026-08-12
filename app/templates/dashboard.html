@@ -1,53 +1,46 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container-fluid px-0">
-    <!-- TOOLBAR & HEADER -->
-    <div
-        class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 bg-white p-3 rounded shadow-sm border">
+<div class="d-flex flex-column gap-3">
+    <!-- TOOLBAR WORKSPACE UTAMA (TANGGAL & REALTIME CLOCK) -->
+    <div class="ws-toolbar">
         <div>
-            <h3 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                Dashboard Monitoring Cluster Bogor 2
-            </h3>
-            <p class="text-muted small mb-0 mt-1">Monitoring Progress & Ringkasan Laporan Harian (Rencana & Realisasi)
-            </p>
+            <h4 class="fw-bold text-dark mb-0">Dashboard Monitoring Cluster Bogor 2</h4>
+            <p class="text-secondary small mb-0">Monitoring Progress & Ringkasan Laporan Harian (Rencana & Realisasi)</p>
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <label for="dashboardDateFilter" class="form-label mb-0 fw-semibold text-secondary small">Tanggal:</label>
-            <input type="date" id="dashboardDateFilter" class="form-control form-control-sm me-md-1" style="width: auto;"
+            <input type="date" id="dashboardDateFilter" class="form-control form-control-sm" style="width: auto;"
                 value="{{ selected_date }}" onchange="window.location.href='/dashboard/' + this.value;">
 
-            <!-- REALTIME CLOCK BADGE (PALING KANAN) -->
+            <!-- REALTIME CLOCK BADGE -->
             <div class="bg-dark text-white rounded px-3 py-1 font-monospace small d-inline-flex align-items-center gap-2 shadow-sm"
                 title="Waktu Realtime Sistem">
-                <span class="spinner-grow spinner-grow-sm text-warning" style="width: 0.45rem; height: 0.45rem;"
-                    role="status"></span>
+                <span class="spinner-grow spinner-grow-sm text-warning" style="width: 0.45rem; height: 0.45rem;" role="status"></span>
                 <span id="realtimeClock" class="fw-bold text-warning">--:--:-- WIB</span>
             </div>
         </div>
     </div>
 
-    <!-- 2 PROGRESS BARS (RENCANA & REALISASI) -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-white border-bottom py-3">
-            <h6 class="fw-bold text-dark mb-0">Progress Pengiriman Laporan Cluster</h6>
+    <!-- PANEL PROGRESS PENGIRIMAN CLUSTER -->
+    <div class="ws-panel">
+        <div class="ws-panel-header">
+            <h5 class="ws-panel-title">Progress Pengiriman Laporan Cluster</h5>
+            <span class="badge bg-secondary">{{ dashboard.total_units }} Master Unit</span>
         </div>
-        <div class="card-body p-3 d-flex flex-column gap-3">
+        <div class="ws-panel-body d-flex flex-column gap-3">
             <!-- Progress 1: Rencana -->
             <div>
                 <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold text-primary small">Progress Laporan Rencana (Plan)</span>
                     <span class="fw-bold text-primary small">
-                        Progress Laporan Rencana (Plan)
-                    </span>
-                    <span class="fw-bold text-primary small">
-                        {{ dashboard.plan_submitted_count }} dari {{ dashboard.total_units }} Unit Melapor ({{
-                        dashboard.plan_progress_percentage }}%)
+                        {{ dashboard.plan_submitted_count }} dari {{ dashboard.total_units }} Unit Melapor ({{ dashboard.plan_progress_percentage }}%)
                     </span>
                 </div>
-                <div class="progress" style="height: 18px; background-color: #e9ecef;">
-                    <div class="progress-bar bg-primary progress-bar-striped progress-bar-animated fw-bold fs-7"
-                        role="progressbar" style="width: {{ dashboard.plan_progress_percentage }}%;"
+                <div class="progress" style="height: 16px; background-color: #E2E8F0;">
+                    <div class="progress-bar bg-primary fw-bold" role="progressbar"
+                        style="width: {{ dashboard.plan_progress_percentage }}%;"
                         aria-valuenow="{{ dashboard.plan_progress_percentage }}" aria-valuemin="0" aria-valuemax="100">
                         {{ dashboard.plan_progress_percentage }}%
                     </div>
@@ -57,17 +50,14 @@
             <!-- Progress 2: Realisasi -->
             <div>
                 <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold text-success small">Progress Laporan Realisasi (Actual)</span>
                     <span class="fw-bold text-success small">
-                        Progress Laporan Realisasi (Actual)
-                    </span>
-                    <span class="fw-bold text-success small">
-                        {{ dashboard.real_submitted_count }} dari {{ dashboard.total_units }} Unit Melapor ({{
-                        dashboard.real_progress_percentage }}%)
+                        {{ dashboard.real_submitted_count }} dari {{ dashboard.total_units }} Unit Melapor ({{ dashboard.real_progress_percentage }}%)
                     </span>
                 </div>
-                <div class="progress" style="height: 18px; background-color: #e9ecef;">
-                    <div class="progress-bar bg-success progress-bar-striped progress-bar-animated fw-bold fs-7"
-                        role="progressbar" style="width: {{ dashboard.real_progress_percentage }}%;"
+                <div class="progress" style="height: 16px; background-color: #E2E8F0;">
+                    <div class="progress-bar bg-success fw-bold" role="progressbar"
+                        style="width: {{ dashboard.real_progress_percentage }}%;"
                         aria-valuenow="{{ dashboard.real_progress_percentage }}" aria-valuemin="0" aria-valuemax="100">
                         {{ dashboard.real_progress_percentage }}%
                     </div>
@@ -76,38 +66,31 @@
         </div>
     </div>
 
-    <!-- SUMMARY CARDS: RENCANA & REALISASI -->
-    <div class="row g-3 mb-4">
+    <!-- SUMMARY METRICS STRIP: RENCANA & REALISASI -->
+    <div class="row g-3">
         <!-- RENCANA SUMMARY COLUMN -->
         <div class="col-lg-6">
-            <div class="p-3 bg-white rounded shadow-sm border border-primary-subtle h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                    <h6 class="fw-bold text-primary mb-0 d-flex align-items-center gap-2">
-                        Summary Rencana (Plan)
-                    </h6>
-                    <span class="badge bg-primary fs-7">{{ dashboard.plan_submitted_count }}/{{ dashboard.total_units }}
-                        Unit</span>
+            <div class="ws-panel h-100 mb-0">
+                <div class="ws-panel-header border-bottom border-primary border-2">
+                    <h5 class="ws-panel-title text-primary">Summary Rencana (Plan)</h5>
+                    <span class="badge bg-primary fs-7">{{ dashboard.plan_submitted_count }}/{{ dashboard.total_units }} Unit</span>
                 </div>
-                <div class="row row-cols-1 row-cols-sm-3 g-2">
-                    <div class="col">
-                        <div class="p-2 border rounded bg-primary-subtle border-primary-subtle">
-                            <span class="text-secondary small fw-semibold">Plan Booking</span>
-                            <h6 class="fw-bold text-dark mb-0">{{ dashboard.plan_booking_formatted }}</h6>
-                            <span class="text-muted fs-7">({{ dashboard.plan_booking_raw }} Jt)</span>
+                <div class="ws-panel-body">
+                    <div class="ws-metric-strip">
+                        <div class="ws-metric-box">
+                            <div class="ws-metric-label">Plan Booking</div>
+                            <div class="ws-metric-value text-primary">{{ dashboard.plan_booking_formatted }}</div>
+                            <div class="ws-metric-subtext">({{ dashboard.plan_booking_raw }} Jt)</div>
                         </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-2 border rounded bg-primary-subtle border-primary-subtle">
-                            <span class="text-secondary small fw-semibold">Plan Collection</span>
-                            <h6 class="fw-bold text-dark mb-0">{{ dashboard.plan_collection_formatted }}</h6>
-                            <span class="text-muted fs-7">({{ dashboard.plan_collection_raw }} Jt)</span>
+                        <div class="ws-metric-box">
+                            <div class="ws-metric-label">Plan Collection</div>
+                            <div class="ws-metric-value text-primary">{{ dashboard.plan_collection_formatted }}</div>
+                            <div class="ws-metric-subtext">({{ dashboard.plan_collection_raw }} Jt)</div>
                         </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-2 border rounded bg-primary-subtle border-primary-subtle">
-                            <span class="text-secondary small fw-semibold">Plan Restru</span>
-                            <h6 class="fw-bold text-dark mb-0">{{ dashboard.plan_restru_formatted }}</h6>
-                            <span class="text-muted fs-7">({{ dashboard.plan_restru_raw }} Jt)</span>
+                        <div class="ws-metric-box">
+                            <div class="ws-metric-label">Plan Restru</div>
+                            <div class="ws-metric-value text-primary">{{ dashboard.plan_restru_formatted }}</div>
+                            <div class="ws-metric-subtext">({{ dashboard.plan_restru_raw }} Jt)</div>
                         </div>
                     </div>
                 </div>
@@ -116,34 +99,27 @@
 
         <!-- REALISASI SUMMARY COLUMN -->
         <div class="col-lg-6">
-            <div class="p-3 bg-white rounded shadow-sm border border-success-subtle h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                    <h6 class="fw-bold text-success mb-0 d-flex align-items-center gap-2">
-                        Summary Realisasi (Actual)
-                    </h6>
-                    <span class="badge bg-success fs-7">{{ dashboard.real_submitted_count }}/{{ dashboard.total_units }}
-                        Unit</span>
+            <div class="ws-panel h-100 mb-0">
+                <div class="ws-panel-header border-bottom border-success border-2">
+                    <h5 class="ws-panel-title text-success">Summary Realisasi (Actual)</h5>
+                    <span class="badge bg-success fs-7">{{ dashboard.real_submitted_count }}/{{ dashboard.total_units }} Unit</span>
                 </div>
-                <div class="row row-cols-1 row-cols-sm-3 g-2">
-                    <div class="col">
-                        <div class="p-2 border rounded bg-success-subtle border-success-subtle">
-                            <span class="text-secondary small fw-semibold">Real Booking</span>
-                            <h6 class="fw-bold text-dark mb-0">{{ dashboard.real_booking_formatted }}</h6>
-                            <span class="text-muted fs-7">({{ dashboard.real_booking_raw }} Jt)</span>
+                <div class="ws-panel-body">
+                    <div class="ws-metric-strip">
+                        <div class="ws-metric-box metric-success">
+                            <div class="ws-metric-label">Real Booking</div>
+                            <div class="ws-metric-value text-success">{{ dashboard.real_booking_formatted }}</div>
+                            <div class="ws-metric-subtext">({{ dashboard.real_booking_raw }} Jt)</div>
                         </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-2 border rounded bg-success-subtle border-success-subtle">
-                            <span class="text-secondary small fw-semibold">Real Collection</span>
-                            <h6 class="fw-bold text-dark mb-0">{{ dashboard.real_collection_formatted }}</h6>
-                            <span class="text-muted fs-7">({{ dashboard.real_collection_raw }} Jt)</span>
+                        <div class="ws-metric-box metric-success">
+                            <div class="ws-metric-label">Real Collection</div>
+                            <div class="ws-metric-value text-success">{{ dashboard.real_collection_formatted }}</div>
+                            <div class="ws-metric-subtext">({{ dashboard.real_collection_raw }} Jt)</div>
                         </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-2 border rounded bg-success-subtle border-success-subtle">
-                            <span class="text-secondary small fw-semibold">Real Restru</span>
-                            <h6 class="fw-bold text-dark mb-0">{{ dashboard.real_restru_formatted }}</h6>
-                            <span class="text-muted fs-7">({{ dashboard.real_restru_raw }} Jt)</span>
+                        <div class="ws-metric-box metric-success">
+                            <div class="ws-metric-label">Real Restru</div>
+                            <div class="ws-metric-value text-success">{{ dashboard.real_restru_formatted }}</div>
+                            <div class="ws-metric-subtext">({{ dashboard.real_restru_raw }} Jt)</div>
                         </div>
                     </div>
                 </div>
@@ -151,62 +127,56 @@
         </div>
     </div>
 
-    <!-- MAIN CONTENT GRID (PROGRESS UNIT & LAST UPDATE) -->
-    <div class="row g-4">
-        <!-- LEFT COLUMN: Progress Pengiriman Laporan Per Unit (Rencana & Realisasi) -->
+    <!-- MAIN CONTENT GRID (PROGRESS UNIT & AKSI NAVIGASI) -->
+    <div class="row g-3">
+        <!-- LEFT COLUMN: Progress Pengiriman Laporan Per Unit -->
         <div class="col-lg-8">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-                    <h5 class="fw-bold text-dark mb-0">Progress Pengiriman Laporan Unit (Rencana & Realisasi)</h5>
+            <div class="ws-panel h-100 mb-0">
+                <div class="ws-panel-header">
+                    <h5 class="ws-panel-title">Progress Pengiriman Laporan Unit</h5>
                     <span class="badge bg-secondary">{{ dashboard.total_units }} Master Unit</span>
                 </div>
-                <div class="card-body p-3">
+                <div class="ws-panel-body">
                     <div class="row row-cols-1 row-cols-md-2 g-3">
                         {% for u in dashboard.unit_progress %}
                         <div class="col">
-                            <div
-                                class="p-3 border rounded h-100 bg-light-subtle d-flex flex-column justify-content-between">
-                                <div class="mb-2">
+                            <div class="p-3 border rounded h-100 bg-white d-flex flex-column justify-content-between">
+                                <div>
                                     <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <h6 class="fw-bold text-dark mb-0">{{ u.official_name }}</h6>
-                                        <span class="badge bg-secondary-subtle text-dark border small">{{ u.code
-                                            }}</span>
+                                        <span class="fw-bold text-dark fs-6">{{ u.official_name }}</span>
+                                        <span class="badge bg-secondary-subtle text-dark border small">{{ u.code }}</span>
                                     </div>
 
                                     <!-- Status Rencana -->
-                                    <div class="p-2 mb-2 bg-white rounded border border-primary-subtle fs-7">
+                                    <div class="p-2 mb-2 bg-light rounded border border-primary-subtle fs-7">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
                                             <span class="fw-bold text-primary">Rencana (Plan):</span>
                                             {% if u.has_plan %}
-                                            <span class="badge bg-primary">✓ Sudah {% if u.plan_submit_time %}({{
-                                                u.plan_submit_time }} WIB){% endif %}</span>
+                                            <span class="badge bg-primary">Sudah {% if u.plan_submit_time %}({{ u.plan_submit_time }} WIB){% endif %}</span>
                                             {% else %}
                                             <span class="badge bg-danger">Belum</span>
                                             {% endif %}
                                         </div>
                                         {% if u.has_plan %}
-                                        <div class="text-muted fs-8">
-                                            Booking: <strong>{{ u.plan_booking_formatted }}</strong> | Col: <strong>{{
-                                                u.plan_collection_formatted }}</strong>
+                                        <div class="text-secondary small">
+                                            Booking: <strong>{{ u.plan_booking_formatted }}</strong> | Col: <strong>{{ u.plan_collection_formatted }}</strong>
                                         </div>
                                         {% endif %}
                                     </div>
 
                                     <!-- Status Realisasi -->
-                                    <div class="p-2 bg-white rounded border border-success-subtle fs-7">
+                                    <div class="p-2 bg-light rounded border border-success-subtle fs-7">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
                                             <span class="fw-bold text-success">Realisasi (Actual):</span>
                                             {% if u.has_real %}
-                                            <span class="badge bg-success">✓ Sudah {% if u.real_submit_time %}({{
-                                                u.real_submit_time }} WIB){% endif %}</span>
+                                            <span class="badge bg-success">Sudah {% if u.real_submit_time %}({{ u.real_submit_time }} WIB){% endif %}</span>
                                             {% else %}
                                             <span class="badge bg-danger">Belum</span>
                                             {% endif %}
                                         </div>
                                         {% if u.has_real %}
-                                        <div class="text-muted fs-8">
-                                            Booking: <strong>{{ u.real_booking_formatted }}</strong> | Col: <strong>{{
-                                                u.real_collection_formatted }}</strong>
+                                        <div class="text-secondary small">
+                                            Booking: <strong>{{ u.real_booking_formatted }}</strong> | Col: <strong>{{ u.real_collection_formatted }}</strong>
                                         </div>
                                         {% endif %}
                                     </div>
@@ -219,67 +189,61 @@
             </div>
         </div>
 
-        <!-- RIGHT COLUMN: Last Update & Shortcuts -->
-        <div class="col-lg-4">
-            <div class="d-flex flex-column gap-4">
-                <!-- LAST UPDATE CARD -->
-                <div class="card border-0 shadow-sm border-start border-5 border-primary">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                            Last Update (WIB Real-Time)
-                        </h5>
-                    </div>
-                    <div class="card-body p-3">
-                        {% if dashboard.last_update %}
-                        <div class="p-3 bg-primary-subtle text-primary-emphasis rounded">
-                            <div class="small text-uppercase fw-bold text-secondary mb-1">Laporan Terakhir Diterima
-                            </div>
-                            <h5 class="fw-bold mb-1 text-primary">{{ dashboard.last_update.unit_name }}</h5>
-                            <div class="d-flex gap-3 text-muted small mt-2">
-                                <div><strong>{{ dashboard.last_update.date_str }}</strong></div>
-                                <div><strong class="text-dark">{{ dashboard.last_update.time_str }}</strong></div>
-                            </div>
-                        </div>
-                        {% else %}
-                        <div class="p-3 bg-light text-center text-muted rounded">
-                            <div class="fw-semibold">Belum Ada Laporan Masuk</div>
-                            <div class="small mt-1">Belum ada unit yang mengirimkan laporan pada tanggal ini.</div>
-                        </div>
-                        {% endif %}
-                    </div>
+        <!-- RIGHT COLUMN: Last Update & Quick Nav Buttons -->
+        <div class="col-lg-4 d-flex flex-column gap-3">
+            <!-- LAST UPDATE PANEL -->
+            <div class="ws-panel mb-0">
+                <div class="ws-panel-header">
+                    <h5 class="ws-panel-title">Laporan Terakhir Diterima</h5>
                 </div>
+                <div class="ws-panel-body">
+                    {% if dashboard.last_update %}
+                    <div class="p-3 bg-primary-subtle border border-primary-subtle text-primary-emphasis rounded">
+                        <div class="small text-uppercase fw-bold text-secondary mb-1">Unit Pengirim Terakhir</div>
+                        <h5 class="fw-bold mb-1 text-primary">{{ dashboard.last_update.unit_name }}</h5>
+                        <div class="d-flex gap-3 text-secondary small mt-2">
+                            <div>Tanggal: <strong>{{ dashboard.last_update.date_str }}</strong></div>
+                            <div>Waktu: <strong class="text-dark">{{ dashboard.last_update.time_str }} WIB</strong></div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="p-3 bg-light text-center text-muted rounded">
+                        <div class="fw-semibold">Belum Ada Laporan Masuk</div>
+                        <div class="small mt-1">Belum ada unit yang mengirimkan laporan pada tanggal ini.</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
 
-                <!-- AKSI CEPAT & NAVIGATION -->
-                <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <h5 class="fw-bold text-dark mb-0">Navigasi & Rekap</h5>
-                    </div>
-                    <div class="card-body p-3 d-flex flex-column gap-2">
-                        <a href="{{ url_for('recap.show_recap', report_date=selected_date) }}"
-                            class="btn btn-mandiri-primary w-100 py-2 d-flex justify-content-between align-items-center">
-                            <span>Lihat Tabel Rekap Full</span>
-                            <span>→</span>
-                        </a>
-                        <a href="{{ url_for('reports.plan_page') }}"
-                            class="btn btn-outline-primary w-100 py-2 text-start">
-                            Input Laporan Rencana
-                        </a>
-                        <a href="{{ url_for('reports.realisasi_page') }}"
-                            class="btn btn-outline-success w-100 py-2 text-start">
-                            Input Laporan Realisasi
-                        </a>
-                    </div>
+            <!-- AKSI NAVIGASI WORKSPACE -->
+            <div class="ws-panel mb-0 flex-grow-1">
+                <div class="ws-panel-header">
+                    <h5 class="ws-panel-title">Navigasi Workspace</h5>
+                </div>
+                <div class="ws-panel-body d-flex flex-column gap-2">
+                    <a href="{{ url_for('recap.show_recap', report_date=selected_date) }}"
+                        class="btn btn-mandiri-primary w-100 text-center py-2">
+                        LIHAT TABEL REKAP FULL
+                    </a>
+                    <a href="{{ url_for('reports.plan_page') }}"
+                        class="btn btn-mandiri-gold w-100 text-center py-2">
+                        INPUT LAPORAN RENCANA
+                    </a>
+                    <a href="{{ url_for('reports.realisasi_page') }}"
+                        class="btn btn-mandiri-secondary w-100 text-center py-2">
+                        INPUT LAPORAN REALISASI
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- SECTION TARGET VS REALISASI -->
-    <div class="card border-0 shadow-sm mt-4 mb-4">
-        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <!-- MODUL TARGET VS REALISASI -->
+    <div class="ws-panel">
+        <div class="ws-panel-header">
             <div>
-                <h5 class="fw-bold text-dark mb-0">Modul Target vs Realisasi</h5>
-                <p class="text-muted small mb-0 mt-1">Perbandingan Pencapaian Kinerja Cluster Bogor 2 ({{ tvr.period_label }})</p>
+                <h5 class="ws-panel-title">Modul Target vs Realisasi</h5>
+                <p class="text-secondary small mb-0">Perbandingan Pencapaian Kinerja Cluster Bogor 2 ({{ tvr.period_label }})</p>
             </div>
 
             <!-- FILTER FORM PERIODE & UNIT -->
@@ -309,16 +273,16 @@
                     {% endfor %}
                 </select>
 
-                <button type="submit" class="btn btn-sm btn-primary">Terapkan Filter</button>
+                <button type="submit" class="btn btn-mandiri-primary btn-sm">TERAPKAN FILTER</button>
             </form>
         </div>
 
-        <div class="card-body p-4">
+        <div class="ws-panel-body">
             <!-- 1. RINGKASAN TARGET VS REALISASI & PROGRESS BARS -->
-            <div class="row g-4 mb-4">
+            <div class="row g-3 mb-4">
                 <!-- BOOKING INDICATOR -->
                 <div class="col-md-4">
-                    <div class="p-3 border rounded bg-light-subtle h-100">
+                    <div class="p-3 border rounded bg-light h-100">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="fw-bold text-dark">Booking</span>
                             <span class="badge bg-{{ tvr.booking.badge }} fs-7">{{ tvr.booking.status }}</span>
@@ -333,7 +297,7 @@
                                 {% if tvr.booking.pct is not none %}{{ tvr.booking.pct }}%{% else %}Target belum tersedia{% endif %}
                             </span>
                         </div>
-                        <div class="progress" style="height: 14px; background-color: #dee2e6;">
+                        <div class="progress" style="height: 12px; background-color: #CBD5E1;">
                             <div class="progress-bar bg-{{ tvr.booking.badge }}" role="progressbar" style="width: {{ tvr.booking.progress_bar_pct }}%;" aria-valuenow="{{ tvr.booking.progress_bar_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                     </div>
@@ -341,7 +305,7 @@
 
                 <!-- COLLECTION INDICATOR -->
                 <div class="col-md-4">
-                    <div class="p-3 border rounded bg-light-subtle h-100">
+                    <div class="p-3 border rounded bg-light h-100">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="fw-bold text-dark">Collection (Penagihan)</span>
                             <span class="badge bg-{{ tvr.collection.badge }} fs-7">{{ tvr.collection.status }}</span>
@@ -356,7 +320,7 @@
                                 {% if tvr.collection.pct is not none %}{{ tvr.collection.pct }}%{% else %}Target belum tersedia{% endif %}
                             </span>
                         </div>
-                        <div class="progress" style="height: 14px; background-color: #dee2e6;">
+                        <div class="progress" style="height: 12px; background-color: #CBD5E1;">
                             <div class="progress-bar bg-{{ tvr.collection.badge }}" role="progressbar" style="width: {{ tvr.collection.progress_bar_pct }}%;" aria-valuenow="{{ tvr.collection.progress_bar_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                     </div>
@@ -364,7 +328,7 @@
 
                 <!-- RESTRU INDICATOR -->
                 <div class="col-md-4">
-                    <div class="p-3 border rounded bg-light-subtle h-100">
+                    <div class="p-3 border rounded bg-light h-100">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="fw-bold text-dark">Restrukturisasi (Restru)</span>
                             <span class="badge bg-{{ tvr.restru.badge }} fs-7">{{ tvr.restru.status }}</span>
@@ -379,7 +343,7 @@
                                 {% if tvr.restru.pct is not none %}{{ tvr.restru.pct }}%{% else %}Target belum tersedia{% endif %}
                             </span>
                         </div>
-                        <div class="progress" style="height: 14px; background-color: #dee2e6;">
+                        <div class="progress" style="height: 12px; background-color: #CBD5E1;">
                             <div class="progress-bar bg-{{ tvr.restru.badge }}" role="progressbar" style="width: {{ tvr.restru.progress_bar_pct }}%;" aria-valuenow="{{ tvr.restru.progress_bar_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                     </div>
@@ -389,8 +353,8 @@
             <!-- 2. TABEL PERBANDINGAN PER UNIT -->
             <h6 class="fw-bold text-dark mb-3">Tabel Perbandingan Kinerja Per Unit</h6>
             <div class="table-responsive">
-                <table class="table table-bordered align-middle text-center mb-0">
-                    <thead class="table-light align-middle">
+                <table class="table table-bordered align-middle text-center mb-0 table-recap">
+                    <thead>
                         <tr>
                             <th scope="col" class="text-start">Unit</th>
                             <th scope="col">Target Booking</th>
@@ -427,18 +391,18 @@
             </div>
         </div>
     </div>
+</div>
 
-    <script>
-    function toggleCustomDates(val) {
-        const container = document.getElementById('customDateContainer');
-        if (container) {
-            if (val === 'custom') {
-                container.classList.remove('d-none');
-            } else {
-                container.classList.add('d-none');
-            }
+<script>
+function toggleCustomDates(val) {
+    const container = document.getElementById('customDateContainer');
+    if (container) {
+        if (val === 'custom') {
+            container.classList.remove('d-none');
+        } else {
+            container.classList.add('d-none');
         }
     }
-    </script>
-</div>
+}
+</script>
 {% endblock %}

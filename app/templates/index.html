@@ -1,96 +1,90 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- QUICK NAVIGATION DASHBOARD BANNER -->
-<div class="row g-3 mb-4">
-    <div class="col-md-6">
-        <div class="card border-0 shadow-sm text-white p-3 h-100"
-            style="background-color: var(--mandiri-midnight); border-left: 4px solid var(--mandiri-gold) !important;">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h5 class="fw-bold mb-0 text-white">Laporan Rencana Booking</h5>
-                <span class="badge bg-warning text-dark fw-bold">Sheet 1</span>
+<div class="d-flex flex-column gap-3">
+    <!-- QUICK NAVIGATION WORKSPACE BANNER -->
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="ws-panel h-100 mb-0 border-start border-4 border-primary">
+                <div class="ws-panel-header">
+                    <h5 class="ws-panel-title">Laporan Rencana Booking</h5>
+                    <span class="badge bg-warning text-dark fw-bold">Sheet 1</span>
+                </div>
+                <div class="ws-panel-body d-flex flex-column justify-content-between">
+                    <p class="small text-secondary mb-3">Input dan kelola data rencana/target booking harian per unit.</p>
+                    <a href="{{ url_for('reports.plan_page') }}" class="btn btn-mandiri-gold btn-sm align-self-start">
+                        BUKA HALAMAN RENCANA
+                    </a>
+                </div>
             </div>
-            <p class="small text-white-50 mb-3">Input dan kelola data rencana/target booking harian per unit.</p>
-            <a href="{{ url_for('reports.plan_page') }}" class="btn btn-sm btn-mandiri-gold align-self-start">
-                Buka Halaman Rencana
-            </a>
+        </div>
+        <div class="col-md-6">
+            <div class="ws-panel h-100 mb-0 border-start border-4 border-success">
+                <div class="ws-panel-header">
+                    <h5 class="ws-panel-title">Laporan Realisasi Booking</h5>
+                    <span class="badge bg-warning text-dark fw-bold">Sheet 2</span>
+                </div>
+                <div class="ws-panel-body d-flex flex-column justify-content-between">
+                    <p class="small text-secondary mb-3">Input dan kelola pencapaian realisasi, visit leads, & grafik visualisasi.</p>
+                    <a href="{{ url_for('reports.realisasi_page') }}" class="btn btn-mandiri-gold btn-sm align-self-start">
+                        BUKA HALAMAN REALISASI
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card border-0 shadow-sm text-white p-3 h-100"
-            style="background-color: var(--mandiri-midnight); border-left: 4px solid var(--mandiri-gold) !important;">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h5 class="fw-bold mb-0 text-white">Laporan Realisasi Booking</h5>
-                <span class="badge bg-warning text-dark fw-bold">Sheet 2</span>
-            </div>
-            <p class="small text-white-50 mb-3">Input dan kelola pencapaian realisasi, visit leads, & grafik
-                visualisasi.</p>
-            <a href="{{ url_for('reports.realisasi_page') }}" class="btn btn-sm btn-mandiri-gold align-self-start">
-                Buka Halaman Realisasi
-            </a>
+
+    <!-- BAGIAN INPUT LAPORAN HARIAN GABUNGAN -->
+    <div class="ws-panel">
+        <div class="ws-panel-header">
+            <h5 class="ws-panel-title">Quick Input Laporan (Rencana & Realisasi)</h5>
+            <span class="badge bg-secondary">Bogor 2</span>
+        </div>
+        <div class="ws-panel-body">
+            <form action="{{ url_for('reports.parse_reports') }}" method="POST">
+                <input type="hidden" name="source_page" value="index">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label for="manual_date" class="form-label">Tanggal Rekap (Opsional)</label>
+                        <input type="date" class="form-control" id="manual_date" name="manual_date"
+                            value="{{ selected_date }}">
+                        <div class="form-text">Dapat terdeteksi otomatis dari teks laporan.</div>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="raw_plan_text" class="form-label">
+                            Tempel Laporan Rencana
+                        </label>
+                        <textarea class="form-control font-monospace" id="raw_plan_text" name="raw_plan_text"
+                            rows="6"
+                            placeholder="Tempelkan laporan Rencana Booking di sini...&#10;Contoh:&#10;LAPORAN RENCANA BOOKING Jambu 27/07/2026&#10;Renbook: KUM 50, KUR 100&#10;...">{{ raw_plan_text }}</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="raw_report_text" class="form-label">
+                            Tempel Laporan Realisasi
+                        </label>
+                        <textarea class="form-control font-monospace" id="raw_report_text"
+                            name="raw_report_text" rows="6"
+                            placeholder="Tempelkan laporan Realisasi Booking di sini...&#10;Contoh:&#10;LAPORAN Jambu 27/07/2026&#10;Booking: KUM 40, KUR 80&#10;...">{{ raw_text }}</textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-mandiri-primary px-4">PROSES LAPORAN GABUNGAN</button>
+                    <button type="submit" formaction="{{ url_for('reports.reset_reports') }}"
+                        class="btn btn-mandiri-secondary">RESET</button>
+                </div>
+            </form>
         </div>
     </div>
+
+    <!-- BAGIAN 2: HASIL PEMBACAAN LAPORAN (PREVIEW) -->
+    {% if preview_items %}
+    {% include "parse_preview.html" %}
+    {% endif %}
+
+    <!-- BAGIAN 3: TABEL REKAP GABUNGAN (SHEET 1 & SHEET 2) -->
+    {% include "recap_table.html" %}
 </div>
-
-<!-- BAGIAN INPUT LAPORAN HARIAN GABUNGAN -->
-<div class="card shadow-sm mb-4 border-0">
-    <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between align-items-center"
-        style="background-color: var(--mandiri-midnight) !important;">
-        <span>Quick Input Laporan (Rencana & Realisasi)</span>
-        <span class="badge bg-warning text-dark fs-7">Bogor 2</span>
-    </div>
-    <div class="card-body bg-white">
-        <form action="{{ url_for('reports.parse_reports') }}" method="POST">
-            <input type="hidden" name="source_page" value="index">
-            <div class="row mb-3">
-                <div class="col-md-4">
-                    <label for="manual_date" class="form-label fw-semibold text-secondary">Tanggal Rekap
-                        (Opsional)</label>
-                    <input type="date" class="form-control" id="manual_date" name="manual_date"
-                        value="{{ selected_date }}">
-                    <div class="form-text">Dapat terdeteksi otomatis dari teks laporan.</div>
-                </div>
-            </div>
-            <style>
-                #raw_plan_text::placeholder,
-                #raw_report_text::placeholder {
-                    color: rgba(0, 0, 0, 0.25);
-                }
-            </style>
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label for="raw_plan_text" class="form-label fw-semibold" style="color: var(--mandiri-midnight);">
-                        Tempel Laporan Rencana
-                    </label>
-                    <textarea class="form-control font-monospace border-subtle" id="raw_plan_text" name="raw_plan_text"
-                        rows="6"
-                        placeholder="Tempelkan laporan Rencana Booking di sini...&#10;Contoh:&#10;LAPORAN RENCANA BOOKING Jambu 27/07/2026&#10;Renbook: KUM 50, KUR 100&#10;...">{{ raw_plan_text }}</textarea>
-                </div>
-                <div class="col-md-6">
-                    <label for="raw_report_text" class="form-label fw-semibold" style="color: var(--mandiri-midnight);">
-                        Tempel Laporan Realisasi
-                    </label>
-                    <textarea class="form-control font-monospace border-subtle" id="raw_report_text"
-                        name="raw_report_text" rows="6"
-                        placeholder="Tempelkan laporan Realisasi Booking di sini...&#10;Contoh:&#10;LAPORAN Jambu 27/07/2026&#10;Booking: KUM 40, KUR 80&#10;...">{{ raw_text }}</textarea>
-                </div>
-            </div>
-
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-mandiri-primary px-4">Proses Laporan Gabungan</button>
-                <button type="submit" formaction="{{ url_for('reports.reset_reports') }}"
-                    class="btn btn-outline-secondary">Reset</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- BAGIAN 2: HASIL PEMBACAAN LAPORAN (PREVIEW) -->
-{% if preview_items %}
-{% include "parse_preview.html" %}
-{% endif %}
-
-<!-- BAGIAN 3: TABEL REKAP GABUNGAN (SHEET 1 & SHEET 2) -->
-{% include "recap_table.html" %}
-
 {% endblock %}
