@@ -1,17 +1,17 @@
-<div class="d-flex flex-column gap-3">
-    <!-- TOOLBAR ATAS: Tanggal & Action Buttons -->
-    <div class="ws-toolbar">
-        <h4 class="fw-bold text-dark mb-0">Rekap Laporan Harian</h4>
+<div class="recap-card-container mb-4">
+    <!-- TOOLBAR ATAS HEADER DARK NAVY (MATCHING REFERENCE IMAGE) -->
+    <div class="recap-header-bar">
+        <h4 class="recap-header-title">Rekap Laporan Harian</h4>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <label for="recapDateFilter" class="form-label mb-0 fw-semibold text-secondary">Tanggal:</label>
-            <input type="date" id="recapDateFilter" class="form-control form-control-sm" style="width: 140px; min-width: 140px;"
+            <label for="recapDateFilter" class="form-label mb-0 fw-semibold text-white small">Tanggal:</label>
+            <input type="date" id="recapDateFilter" class="form-control form-control-sm bg-white text-dark border-0 fw-semibold" style="width: 135px;"
                 value="{{ selected_date }}" onchange="window.location.href='/recap/' + this.value;">
 
             {% if recap and recap.available_dates %}
-            <select class="form-select form-select-sm" style="width: 155px; min-width: 155px;"
+            <select class="form-select form-select-sm bg-white text-dark border-0 fw-semibold" style="width: 175px;"
                 onchange="if(this.value) window.location.href='/recap/' + this.value;"
                 title="Pilih tanggal dari riwayat laporan yang tersimpan">
-                <option value="">Riwayat Tanggal</option>
+                <option value="">-- Riwayat Tanggal --</option>
                 {% for d_item in recap.available_dates %}
                 <option value="{{ d_item }}" {% if d_item==selected_date %}selected{% endif %}>
                     {{ d_item }}
@@ -21,45 +21,45 @@
             {% endif %}
 
             <!-- Tombol Salin WA Format -->
-            <button onclick="copyWAText('{{ selected_date }}')" class="btn btn-mandiri-primary btn-sm text-nowrap"
+            <button onclick="copyWAText('{{ selected_date }}')" class="btn btn-sm text-dark fw-bold text-nowrap" style="background-color: #F2A900; border: none;"
                 title="Salin rekap dalam format pesan WhatsApp">
-                SALIN WA
+                Salin WA
             </button>
 
             <!-- Tombol Unduh Excel Per Tanggal Ini -->
             <a href="{{ url_for('recap.export_excel', report_date=selected_date) }}"
-                class="btn btn-mandiri-gold btn-sm text-nowrap"
+                class="btn btn-sm text-dark fw-bold text-nowrap" style="background-color: #F2A900; border: none;"
                 title="Unduh Excel 2 Sheets (Sheet 1: Rencana, Sheet 2: Realisasi) tanggal {{ selected_date }}">
-                EXCEL (2 SHEETS)
+                Excel (2 Sheets)
             </a>
 
             <!-- Tombol Unduh Seluruh Rekap (Semua Tanggal) -->
             <a href="{{ url_for('recap.export_excel_all') }}"
-                class="btn btn-mandiri-secondary btn-sm text-nowrap"
+                class="btn btn-sm btn-outline-light text-nowrap opacity-75"
                 title="Unduh seluruh riwayat rekap ke dalam 1 file Excel">
-                SEMUA TANGGAL
+                Semua Tanggal (.xlsx)
             </a>
 
             <!-- Tombol Backup Database SQLite -->
             <a href="{{ url_for('recap.backup_database') }}"
-                class="btn btn-mandiri-secondary btn-sm text-nowrap"
+                class="btn btn-sm btn-outline-light text-nowrap opacity-75"
                 title="Unduh file backup database SQLite (app.db)">
-                BACKUP DB
+                Backup DB
             </a>
 
             <!-- Tombol Hapus/Reset Data Rekap Tanggal Ini -->
             <form action="{{ url_for('recap.delete_all_recap_for_date', report_date=selected_date) }}" method="POST"
                 onsubmit="return confirm('Apakah Anda yakin ingin menghapus/mereset seluruh data laporan rekap tanggal {{ selected_date }}?');"
                 class="d-inline">
-                <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">
-                    RESET TANGGAL INI
+                <button type="submit" class="btn btn-sm btn-danger fw-bold text-nowrap px-3">
+                    Reset Tanggal Ini
                 </button>
             </form>
         </div>
     </div>
 
     <!-- PEMBERITAHUAN COPY WA SUCCESS -->
-    <div id="waCopyToast" class="alert alert-success alert-dismissible fade show d-none" role="alert">
+    <div id="waCopyToast" class="alert alert-success alert-dismissible fade show d-none m-3 mb-0" role="alert">
         <strong>Berhasil!</strong> Format teks rekap harian WhatsApp telah disalin ke clipboard.
         <button type="button" class="btn-close"
             onclick="document.getElementById('waCopyToast').classList.add('d-none');"></button>
@@ -69,29 +69,27 @@
     {% if recap and recap.unit_rows and ((recap.cluster_summary and recap.cluster_summary.submitted_count > 0) or
     (recap.plan_cluster_summary and (recap.plan_cluster_summary.booking_blended > 0 or
     recap.plan_cluster_summary.collection_blended > 0))) %}
-    <div class="ws-panel">
-        <div class="ws-panel-header">
-            <h5 class="ws-panel-title">Dashboard Visualisasi Gabungan (Rencana vs Realisasi) {{ selected_date }}</h5>
-            <button class="btn btn-sm btn-mandiri-secondary" type="button" data-bs-toggle="collapse"
+    <div class="p-3 border-bottom bg-light">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0 text-dark">Dashboard Visualisasi Gabungan (Rencana vs Realisasi) {{ selected_date }}</h6>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse"
                 data-bs-target="#combinedChartCollapse">
                 Buka / Tutup Grafik
             </button>
         </div>
-        <div class="collapse show ws-panel-body" id="combinedChartCollapse">
+        <div class="collapse show" id="combinedChartCollapse">
             <div class="row g-3 mt-1">
                 <div class="col-lg-6">
-                    <div class="card p-3 h-100 border bg-light shadow-sm">
-                        <h6 class="text-center fw-bold text-dark mb-3">Booking: Target Rencana vs Realisasi (Rp. Juta)
-                        </h6>
+                    <div class="card p-3 h-100 border bg-white shadow-sm">
+                        <h6 class="text-center fw-bold text-dark mb-3">Booking: Target Rencana vs Realisasi (Rp. Juta)</h6>
                         <div style="position: relative; height:240px;">
                             <canvas id="barCombinedBookingChart"></canvas>
                         </div>
                     </div>
                 </div>
                 <div class="col-lg-6">
-                    <div class="card p-3 h-100 border bg-light shadow-sm">
-                        <h6 class="text-center fw-bold text-dark mb-3">Penagihan 2A-1: Target Rencana vs Realisasi (Rp.
-                            Juta)</h6>
+                    <div class="card p-3 h-100 border bg-white shadow-sm">
+                        <h6 class="text-center fw-bold text-dark mb-3">Penagihan 2A-1: Target Rencana vs Realisasi (Rp. Juta)</h6>
                         <div style="position: relative; height:240px;">
                             <canvas id="barCombinedCollectionChart"></canvas>
                         </div>
@@ -102,54 +100,55 @@
     </div>
     {% endif %}
 
-    <!-- TAB CONTAINER FOR RENCANA (SHEET 1) & REALISASI (SHEET 2) -->
-    <ul class="nav nav-tabs fw-bold" id="recapTab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active fs-6 py-2 px-3" id="rencana-tab"
-                data-bs-toggle="tab" data-bs-target="#rencana-pane" type="button" role="tab"
-                aria-controls="rencana-pane" aria-selected="true">
-                Sheet 1: Rencana Booking
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link fs-6 py-2 px-3" id="realisasi-tab"
-                data-bs-toggle="tab" data-bs-target="#realisasi-pane" type="button" role="tab"
-                aria-controls="realisasi-pane" aria-selected="false">
-                Sheet 2: Realisasi Booking
-            </button>
-        </li>
-    </ul>
+    <!-- BODY PANEL PUTIH UNTUK TABS DAN TABEL -->
+    <div class="recap-body-container">
+        <!-- SHEET TABS MATCHING REFERENCE IMAGE -->
+        <ul class="nav recap-tab-pill mb-3" id="recapTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="rencana-tab"
+                    data-bs-toggle="tab" data-bs-target="#rencana-pane" type="button" role="tab"
+                    aria-controls="rencana-pane" aria-selected="true">
+                    Sheet 1: Rencana Booking
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="realisasi-tab"
+                    data-bs-toggle="tab" data-bs-target="#realisasi-pane" type="button" role="tab"
+                    aria-controls="realisasi-pane" aria-selected="false">
+                    Sheet 2: Realisasi Booking
+                </button>
+            </li>
+        </ul>
 
-    <div class="tab-content" id="recapTabContent">
-        <!-- TAB 1: RENCANA BOOKING (SHEET 1) -->
-        <div class="tab-pane fade show active" id="rencana-pane" role="tabpanel" aria-labelledby="rencana-tab">
-            <div class="ws-panel card-recap-main p-0 mb-4 border-top-0 rounded-top-0" id="recapPlanTableContainer">
-                <div class="table-responsive border-top-0">
-                    <table class="table table-bordered table-striped text-center align-middle table-recap mb-0">
-                        <thead class="table-dark text-nowrap">
+        <div class="tab-content" id="recapTabContent">
+            <!-- TAB 1: RENCANA BOOKING (SHEET 1) -->
+            <div class="tab-pane fade show active" id="rencana-pane" role="tabpanel" aria-labelledby="rencana-tab">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold text-dark mb-0 fs-6">BOGOR 2 Rencana Booking {{ selected_date }}</h6>
+                    <span class="text-muted small">(Satuan: Rp. Juta)</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered text-center align-middle table-recap mb-0">
+                        <thead>
                             <tr>
                                 <th rowspan="2" class="align-middle">CLUSTER</th>
-                                <th rowspan="2" class="align-middle">Unit</th>
-                                <th colspan="3">Booking</th>
-                                <th colspan="3">Penagihan Kol 2A ke 1</th>
-                                <th colspan="3">Restru Kol 2</th>
-                                <th rowspan="2" class="align-middle" style="width: 90px; min-width: 90px;">Aksi</th>
+                                <th rowspan="2" class="align-middle">UNIT</th>
+                                <th colspan="3">BOOKING</th>
+                                <th colspan="3">PENAGIHAN KOL 2A KE 1</th>
+                                <th colspan="3">RESTRU KOL 2</th>
+                                <th rowspan="2" class="align-middle" style="width: 90px; min-width: 90px;">AKSI</th>
                             </tr>
                             <tr>
-                                <!-- Booking -->
                                 <th>KUM</th>
                                 <th>KUR</th>
-                                <th>Blended</th>
-
-                                <!-- Penagihan -->
+                                <th>BLENDED</th>
                                 <th>KUM</th>
                                 <th>KUR</th>
-                                <th>Blended</th>
-
-                                <!-- Restru -->
-                                <th>Rekening</th>
-                                <th>Bade</th>
-                                <th>Keterangan</th>
+                                <th>BLENDED</th>
+                                <th>REKENING</th>
+                                <th>BADE</th>
+                                <th>KETERANGAN</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -255,41 +254,38 @@
 
         <!-- TAB 2: REALISASI BOOKING (SHEET 2) -->
         <div class="tab-pane fade" id="realisasi-pane" role="tabpanel" aria-labelledby="realisasi-tab">
-            <div class="ws-panel card-recap-main p-0 mb-4 border-top-0 rounded-top-0" id="recapRealTableContainer">
-                <div class="table-responsive border-top-0">
-                    <table class="table table-bordered table-striped text-center align-middle table-recap mb-0">
-                        <thead class="table-dark text-nowrap">
-                            <tr>
-                                <th rowspan="2" class="align-middle">CLUSTER</th>
-                                <th rowspan="2" class="align-middle">Unit</th>
-                                <th colspan="3">Booking</th>
-                                <th colspan="3">Penagihan Kol 2A ke 1</th>
-                                <th colspan="3">Rencana Kunjungan Leads</th>
-                                <th colspan="3">Restru Kol 2</th>
-                                <th rowspan="2" class="align-middle" style="width: 110px; min-width: 110px;">Aksi</th>
-                            </tr>
-                            <tr>
-                                <!-- Booking -->
-                                <th>KUM</th>
-                                <th>KUR</th>
-                                <th>Blended</th>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-dark mb-0 fs-6">BOGOR 2 Realisasi Booking {{ selected_date }}</h6>
+                <span class="text-muted small">(Satuan: Rp. Juta)</span>
+            </div>
 
-                                <!-- Penagihan -->
-                                <th>KUM</th>
-                                <th>KUR</th>
-                                <th>Blended</th>
-
-                                <!-- Leads -->
-                                <th>KUM</th>
-                                <th>KUR</th>
-                                <th>Total</th>
-
-                                <!-- Restru -->
-                                <th>Rekening</th>
-                                <th>Bade</th>
-                                <th>Keterangan</th>
-                            </tr>
-                        </thead>
+            <div class="table-responsive">
+                <table class="table table-bordered text-center align-middle table-recap mb-0">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" class="align-middle">CLUSTER</th>
+                            <th rowspan="2" class="align-middle">UNIT</th>
+                            <th colspan="3">BOOKING</th>
+                            <th colspan="3">PENAGIHAN KOL 2A KE 1</th>
+                            <th colspan="3">RENCANA KUNJUNGAN LEADS</th>
+                            <th colspan="3">RESTRU KOL 2</th>
+                            <th rowspan="2" class="align-middle" style="width: 110px; min-width: 110px;">AKSI</th>
+                        </tr>
+                        <tr>
+                            <th>KUM</th>
+                            <th>KUR</th>
+                            <th>BLENDED</th>
+                            <th>KUM</th>
+                            <th>KUR</th>
+                            <th>BLENDED</th>
+                            <th>KUM</th>
+                            <th>KUR</th>
+                            <th>TOTAL</th>
+                            <th>REKENING</th>
+                            <th>BADE</th>
+                            <th>KETERANGAN</th>
+                        </tr>
+                    </thead>
                         <tbody>
                             <!-- Baris Total Cluster BOGOR 2 (Realisasi) -->
                             <tr class="fw-bold tr-mandiri-summary border-bottom border-2 border-primary">

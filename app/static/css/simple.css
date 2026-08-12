@@ -337,53 +337,67 @@ body {
     background-color: #F8FAFC;
 }
 
-/* NAV TABS FOR SHEET 1 & SHEET 2 (CONNECTED DIRECTLY TO TABLE COLUMNS, NO GAP) */
-.nav-tabs {
-    border-bottom: none !important;
-    margin-bottom: 0 !important;
-    gap: 0 !important;
+/* RECAP CONTAINER MATCHING REFERENCE MOCKUP */
+.recap-card-container {
+    background-color: #FFFFFF;
+    border: 1px solid var(--ws-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 14px rgba(0, 29, 61, 0.08);
+    overflow: hidden;
+}
+
+.recap-header-bar {
+    background-color: var(--mandiri-navy-dark) !important;
+    padding: 0.75rem 1.25rem;
+    color: #FFFFFF;
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
 }
 
-.nav-tabs .nav-item {
-    margin-bottom: 0 !important;
-}
-
-.nav-tabs .nav-link {
-    color: var(--mandiri-navy) !important;
+.recap-header-title {
+    font-size: 1.1rem;
     font-weight: 700;
-    font-size: 0.92rem;
-    border: 1px solid var(--ws-border) !important;
-    border-bottom: none !important;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0 !important;
-    padding: 0.6rem 1.25rem;
-    background-color: #E2E8F0 !important;
-    margin-right: 0 !important;
+    color: #FFFFFF;
+    margin: 0;
+}
+
+.recap-body-container {
+    padding: 1.25rem;
+    background-color: #FFFFFF;
+}
+
+/* Nav Pills / Tabs matching reference image */
+.recap-tab-pill {
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.recap-tab-pill .nav-link {
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    color: #64748B !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.4rem 1rem;
+    border-radius: 4px !important;
     transition: all 0.15s ease-in-out;
 }
 
-.nav-tabs .nav-link.active {
-    background-color: var(--mandiri-navy-dark) !important;
-    color: #FFFFFF !important;
-    border-color: var(--mandiri-navy-dark) var(--mandiri-navy-dark) transparent !important;
+.recap-tab-pill #rencana-tab.active {
+    border-color: #0D6EFD !important;
+    color: #0D6EFD !important;
+    font-weight: 700;
+    box-shadow: 0 0 0 1px #0D6EFD;
 }
 
-/* Connect tab content panel flush directly to active tab with zero gap */
-.tab-content {
-    margin-top: 0 !important;
-}
-
-.tab-content .card-recap-main,
-.tab-content .ws-panel {
-    border-top-left-radius: 0 !important;
-    border-top: none !important;
-    margin-top: 0 !important;
-    padding: 0 !important;
-}
-
-.tab-content .table-responsive {
-    border-top-left-radius: 0 !important;
-    border-top: none !important;
+.recap-tab-pill #realisasi-tab.active {
+    border-color: #198754 !important;
+    color: #198754 !important;
+    font-weight: 700;
+    box-shadow: 0 0 0 1px #198754;
 }
 
 /* FOOTER */
