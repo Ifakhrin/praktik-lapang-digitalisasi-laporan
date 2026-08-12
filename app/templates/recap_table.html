@@ -1,14 +1,14 @@
-<div class="d-flex flex-column gap-3 mt-3">
+<div class="d-flex flex-column gap-3">
     <!-- TOOLBAR ATAS: Tanggal & Action Buttons -->
     <div class="ws-toolbar">
         <h4 class="fw-bold text-dark mb-0">Rekap Laporan Harian</h4>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <label for="recapDateFilter" class="form-label mb-0 fw-semibold text-secondary">Tanggal:</label>
-            <input type="date" id="recapDateFilter" class="form-control form-control-sm" style="width: auto;"
+            <input type="date" id="recapDateFilter" class="form-control form-control-sm" style="width: 140px; min-width: 140px;"
                 value="{{ selected_date }}" onchange="window.location.href='/recap/' + this.value;">
 
             {% if recap and recap.available_dates %}
-            <select class="form-select form-select-sm" style="width: auto;"
+            <select class="form-select form-select-sm" style="width: 155px; min-width: 155px;"
                 onchange="if(this.value) window.location.href='/recap/' + this.value;"
                 title="Pilih tanggal dari riwayat laporan yang tersimpan">
                 <option value="">Riwayat Tanggal</option>
@@ -103,16 +103,16 @@
     {% endif %}
 
     <!-- TAB CONTAINER FOR RENCANA (SHEET 1) & REALISASI (SHEET 2) -->
-    <ul class="nav nav-tabs fw-bold mb-3 border-bottom-0" id="recapTab" role="tablist">
+    <ul class="nav nav-tabs fw-bold" id="recapTab" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active fs-6 py-2 px-3 me-2 rounded-top border text-primary" id="rencana-tab"
+            <button class="nav-link active fs-6 py-2 px-3" id="rencana-tab"
                 data-bs-toggle="tab" data-bs-target="#rencana-pane" type="button" role="tab"
                 aria-controls="rencana-pane" aria-selected="true">
                 Sheet 1: Rencana Booking
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link fs-6 py-2 px-3 rounded-top border text-success" id="realisasi-tab"
+            <button class="nav-link fs-6 py-2 px-3" id="realisasi-tab"
                 data-bs-toggle="tab" data-bs-target="#realisasi-pane" type="button" role="tab"
                 aria-controls="realisasi-pane" aria-selected="false">
                 Sheet 2: Realisasi Booking

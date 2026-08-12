@@ -337,27 +337,43 @@ body {
     background-color: #F8FAFC;
 }
 
-/* NAV TABS FOR SHEET 1 & SHEET 2 */
+/* NAV TABS FOR SHEET 1 & SHEET 2 (CONNECTED DIRECTLY, NO GAP) */
 .nav-tabs {
-    border-bottom: 2px solid var(--mandiri-navy);
+    border-bottom: none !important;
+    margin-bottom: 0 !important;
+    gap: 0 !important;
+    display: flex;
+}
+
+.nav-tabs .nav-item {
+    margin-bottom: 0 !important;
 }
 
 .nav-tabs .nav-link {
     color: var(--mandiri-navy) !important;
     font-weight: 700;
     font-size: 0.92rem;
-    border: 1px solid var(--ws-border);
-    border-bottom: none;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-    padding: 0.55rem 1.25rem;
-    background-color: #F8FAFC;
-    margin-right: 0.25rem;
+    border: 1px solid var(--ws-border) !important;
+    border-bottom: none !important;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0 !important;
+    padding: 0.6rem 1.25rem;
+    background-color: #E2E8F0 !important;
+    margin-right: 0 !important;
+    transition: all 0.15s ease-in-out;
 }
 
 .nav-tabs .nav-link.active {
-    background-color: var(--mandiri-navy) !important;
+    background-color: var(--mandiri-navy-dark) !important;
     color: #FFFFFF !important;
-    border-color: var(--mandiri-navy) var(--mandiri-navy) transparent !important;
+    border-color: var(--mandiri-navy-dark) var(--mandiri-navy-dark) transparent !important;
+}
+
+/* Connect tab content panel flush directly to active tab */
+.tab-content .card-recap-main,
+.tab-content .ws-panel {
+    border-top-left-radius: 0 !important;
+    border-top: 3px solid var(--mandiri-navy-dark) !important;
+    margin-top: 0 !important;
 }
 
 /* FOOTER */
