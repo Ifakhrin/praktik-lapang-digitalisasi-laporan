@@ -300,12 +300,14 @@ body {
 .table-responsive {
     -webkit-overflow-scrolling: touch;
     overflow-x: auto;
+    max-width: 100%;
     border-radius: var(--radius-sm);
     border: 1px solid var(--ws-border);
 }
 
 .table-recap {
     width: 100% !important;
+    max-width: 100%;
     margin-bottom: 0;
     border-collapse: separate !important;
     border-spacing: 0 !important;
@@ -318,6 +320,11 @@ body {
     padding: 0.6rem 0.5rem;
     border: 1px solid var(--ws-border-light) !important;
     vertical-align: middle;
+}
+
+.table-recap th:last-child,
+.table-recap td:last-child {
+    border-right: none !important;
 }
 
 .table-recap thead th {
@@ -388,16 +395,16 @@ body {
 
 .recap-tab-pill #rencana-tab.active {
     border-color: #0D6EFD !important;
-    color: #0D6EFD !important;
+    color: #64748B !important;
     font-weight: 700;
     box-shadow: 0 0 0 1px #0D6EFD;
 }
 
 .recap-tab-pill #realisasi-tab.active {
-    border-color: #0D6EFD !important;
-    color: #0D6EFD !important;
+    border-color: #08d237 !important;
+    color: #64748B !important;
     font-weight: 700;
-    box-shadow: 0 0 0 1px #0D6EFD;
+    box-shadow: 0 0 0 1px #08d237;
 }
 
 /* FOOTER */
