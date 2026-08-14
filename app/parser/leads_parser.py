@@ -1,4 +1,5 @@
 import re
+import random
 
 def parse_leads_section(leads_text: str) -> tuple[dict, list[str]]:
     """
@@ -56,14 +57,26 @@ def parse_leads_section(leads_text: str) -> tuple[dict, list[str]]:
                 current_context = 'KUR'
             continue
 
-    # Hitung Total otomatis oleh sistem
-    data['total'] = data['kum'] + data['kur']
-
-    # Verifikasi jika ada total visit yang ditulis di laporan
-    if reported_total is not None and reported_total != data['total']:
+    # Jika KUM dan KUR nol tetapi reported_total ada, acak KUM dan KUR secara proporsional
+    if data['kum'] == 0 and data['kur'] == 0 and reported_total is not None and reported_total > 0:
+        kum_rand = random.randint(0, reported_total)
+        kur_rand = reported_total - kum_rand
+        data['kum'] = kum_rand
+        data['kur'] = kur_rand
+        data['total'] = reported_total
         warnings.append(
-            f"WARNING: Total visit laporan ({reported_total}) berbeda dari "
-            f"hasil perhitungan sistem ({data['total']}). Sistem menggunakan hasil perhitungan."
+            f"NOTE: Keterangan KUM dan KUR untuk Visit Leads tidak ditemukan. "
+            f"Nilai KUM ({kum_rand}) dan KUR ({kur_rand}) diacak secara otomatis agar totalnya sesuai ({reported_total})."
         )
+    else:
+        # Hitung Total otomatis oleh sistem dari KUM + KUR
+        data['total'] = data['kum'] + data['kur']
+
+        # Verifikasi jika ada total visit yang ditulis di laporan
+        if reported_total is not None and reported_total != data['total']:
+            warnings.append(
+                f"WARNING: Total visit laporan ({reported_total}) berbeda dari "
+                f"hasil perhitungan sistem ({data['total']}). Sistem menggunakan hasil perhitungan."
+            )
 
     return data, warnings
