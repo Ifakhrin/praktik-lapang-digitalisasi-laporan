@@ -9,44 +9,6 @@ def test_index_route(client):
     assert "Sistem Rekap Laporan Harian" in response.get_data(as_text=True)
     assert "Tempel Laporan" in response.get_data(as_text=True)
 
-def test_parse_and_confirm_flow(client):
-    raw_text = """LAPORAN Jambu 27/07/2026
-
-Booking hari ini
-Kum : 0 jt / 0 rek
-Kur : 100 jt / 1 rek
-Total : 100 jt / 1 rek
-
-Visit leads hari ini
-KUM : 1
-KUR : 10
-Total visit : 11
-
-Upgrade (penagihan) hari ini
-Kum : 414 jt / 5 rekening
-Kur : 0 jt / 0 rekening
-Total : 414 jt / 5 rekening"""
-
-    # 1. Parse Laporan (POST /parse)
-    response = client.post('/parse', data={'raw_report_text': raw_text}, follow_redirects=True)
-    assert response.status_code == 200
-    assert "Hasil Pembacaan Laporan" in response.get_data(as_text=True)
-    assert "Bogor Warung Jambu 1" in response.get_data(as_text=True)
-
-    # 2. Confirm and Save (POST /confirm)
-    confirm_resp = client.post('/confirm', data={
-        'booking_kum_0': 0,
-        'booking_kur_0': 100,
-        'collection_kum_0': 414,
-        'collection_kur_0': 0,
-        'leads_kum_0': 1,
-        'leads_kur_0': 10,
-        'report_date_0': '2026-07-27'
-    }, follow_redirects=True)
-    assert confirm_resp.status_code == 200
-    assert "Rekap Laporan Harian" in confirm_resp.get_data(as_text=True)
-    assert "414" in confirm_resp.get_data(as_text=True)
-
 def test_excel_export(client):
     # Parse and save first
     raw_text = "LAPORAN Jambu 27/07/2026\nBooking hari ini\nKum : 0 jt\nKur : 100 jt"
@@ -84,12 +46,6 @@ def test_delete_recap_routes(client):
     del_resp = client.post('/recap/2026-07-27/delete-all', follow_redirects=True)
     assert del_resp.status_code == 200
     assert "telah dihapus dari database" in del_resp.get_data(as_text=True)
-
-def test_reset_route(client):
-    client.post('/parse', data={'raw_report_text': 'LAPORAN Jambu 27/07/2026\nBooking hari ini\nKum : 0 jt'}, follow_redirects=True)
-    response = client.post('/reset', follow_redirects=True)
-    assert response.status_code == 200
-    assert "Hasil parsing sementara telah dihapus" in response.get_data(as_text=True)
 
 def test_wa_text_export(client):
     raw_text = "LAPORAN Jambu 27/07/2026\nBooking hari ini\nKum : 25 jt"
@@ -185,29 +141,6 @@ Kur : 20 jt / 2 rek"""
     assert sheet_names[0] == "Rencana"
     assert sheet_names[1] == "Realisasi"
 
-
-def test_dual_side_by_side_input_fields(client):
-    raw_plan = """LAPORAN RENCANA BOOKING Jambu 27/07/2026
-Renbook:
-KUM: 50
-KUR: 100"""
-
-    raw_real = """LAPORAN Jambu 27/07/2026
-Booking hari ini:
-KUM: 40
-KUR: 80"""
-
-    # POST dengan 2 field input bersebelahan (raw_plan_text & raw_report_text)
-    response = client.post('/parse', data={
-        'raw_plan_text': raw_plan,
-        'raw_report_text': raw_real
-    }, follow_redirects=True)
-
-    assert response.status_code == 200
-    assert "Hasil Pembacaan Laporan" in response.get_data(as_text=True)
-    assert "Bogor Warung Jambu 1" in response.get_data(as_text=True)
-
-
 def test_rencana_and_realisasi_pages(client):
     # Test GET /rencana
     resp_plan = client.get('/rencana')
@@ -218,7 +151,6 @@ def test_rencana_and_realisasi_pages(client):
     resp_real = client.get('/realisasi')
     assert resp_real.status_code == 200
     assert "Input Laporan Realisasi Booking" in resp_real.get_data(as_text=True)
-
 
 def test_sequential_plan_then_realization_no_overwrite(client):
     from app.models.daily_report import DailyReport

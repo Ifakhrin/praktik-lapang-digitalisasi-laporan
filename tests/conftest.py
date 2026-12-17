@@ -7,6 +7,8 @@ class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
     SECRET_KEY = 'test-secret-key'
+    WTF_CSRF_ENABLED = False
+    LOGIN_DISABLED = True
 
 MASTER_UNITS = [
     {"code": "13301A", "official_name": "Bogor Kapten Muslihat 1", "display_order": 1},

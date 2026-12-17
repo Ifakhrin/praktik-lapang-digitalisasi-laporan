@@ -1,0 +1,34 @@
+<script>
+        // 4. OPEN EDIT REPORT MODAL
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.btn-edit-report');
+        if (btn) {
+            const ds = btn.dataset;
+            document.getElementById('editReportModalLabel').innerText = `Edit Laporan Unit: ${ds.unitName}`;
+            document.getElementById('editReportForm').action = `/recap/report/${ds.reportId}/edit`;
+
+            // Realisasi
+            document.getElementById('edit_booking_kum').value = ds.bookingKum || 0;
+            document.getElementById('edit_booking_kur').value = ds.bookingKur || 0;
+            document.getElementById('edit_collection_kum').value = ds.collectionKum || 0;
+            document.getElementById('edit_collection_kur').value = ds.collectionKur || 0;
+            document.getElementById('edit_leads_kum').value = ds.leadsKum || 0;
+            document.getElementById('edit_leads_kur').value = ds.leadsKur || 0;
+            document.getElementById('edit_restru_accounts').value = ds.restruAccounts !== '' ? ds.restruAccounts : '';
+            document.getElementById('edit_restru_bade').value = ds.restruBade !== '' ? ds.restruBade : '';
+            document.getElementById('edit_restru_notes').value = ds.restruNotes || '';
+
+            // Rencana
+            document.getElementById('edit_plan_booking_kum').value = ds.planBookingKum || 0;
+            document.getElementById('edit_plan_booking_kur').value = ds.planBookingKur || 0;
+            document.getElementById('edit_plan_collection_kum').value = ds.planCollectionKum || 0;
+            document.getElementById('edit_plan_collection_kur').value = ds.planCollectionKur || 0;
+            document.getElementById('edit_plan_restru_accounts').value = ds.planRestruAccounts !== '' ? ds.planRestruAccounts : '';
+            document.getElementById('edit_plan_restru_bade').value = ds.planRestruBade !== '' ? ds.planRestruBade : '';
+            document.getElementById('edit_plan_restru_notes').value = ds.planRestruNotes || '';
+
+            const editModal = new bootstrap.Modal(document.getElementById('editReportModal'));
+            editModal.show();
+        }
+    });
+</script>

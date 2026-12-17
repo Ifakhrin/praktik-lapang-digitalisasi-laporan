@@ -1,4 +1,17 @@
 <div class="recap-card-container mb-4">
+<style>
+.recap-card-container .table-recap .d-flex.gap-1 > button,
+.recap-card-container .table-recap .d-flex.gap-1 > form > button {
+    height: 48px;
+    min-width: 64px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px !important;
+    line-height: 1.2;
+    white-space: normal;
+}
+</style>
     <!-- TOOLBAR ATAS HEADER DARK NAVY (MATCHING REFERENCE IMAGE) -->
     <div class="recap-header-bar">
         <h4 class="recap-header-title">Rekap Laporan Harian</h4>
@@ -13,19 +26,22 @@
                 title="Pilih tanggal dari riwayat laporan yang tersimpan">
                 <option value="">-- Riwayat Tanggal --</option>
                 {% for d_item in recap.available_dates %}
-                <option value="{{ d_item }}" {% if d_item==selected_date %}selected{% endif %}>
+                <option value="{{ d_item }}" {% if d_item == selected_date %}selected{% endif %}>
                     {{ d_item }}
                 </option>
                 {% endfor %}
             </select>
             {% endif %}
 
+            {% if current_user.role in ['CAO', 'MBCM'] %}
             <!-- Tombol Salin WA Format -->
             <button onclick="copyWAText('{{ selected_date }}')" class="btn btn-sm text-dark fw-bold text-nowrap" style="background-color: #F2A900; border: none;"
                 title="Salin rekap dalam format pesan WhatsApp">
                 Salin WA
             </button>
+            {% endif %}
 
+            {% if current_user.role in ['SGP', 'CAO', 'MBCM'] %}
             <!-- Tombol Unduh Excel Per Tanggal Ini -->
             <a href="{{ url_for('recap.export_excel', report_date=selected_date) }}"
                 class="btn btn-sm text-dark fw-bold text-nowrap" style="background-color: #F2A900; border: none;"
@@ -40,21 +56,25 @@
                 Semua Tanggal (.xlsx)
             </a>
 
+            {% endif %}
             <!-- Tombol Backup Database SQLite -->
+            {% if current_user.is_authenticated and not current_user.is_mbcm and not current_user.is_sgp and False %}
+            <!-- Endpoint berbahaya: Backup DB & Reset Massal dinonaktifkan secara default demi keamanan -->
             <a href="{{ url_for('recap.backup_database') }}"
                 class="btn btn-sm btn-outline-light text-nowrap opacity-75"
                 title="Unduh file backup database SQLite (app.db)">
                 Backup DB
             </a>
 
-            <!-- Tombol Hapus/Reset Data Rekap Tanggal Ini -->
             <form action="{{ url_for('recap.delete_all_recap_for_date', report_date=selected_date) }}" method="POST"
                 onsubmit="return confirm('Apakah Anda yakin ingin menghapus/mereset seluruh data laporan rekap tanggal {{ selected_date }}?');"
                 class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 <button type="submit" class="btn btn-sm btn-danger fw-bold text-nowrap px-3">
                     Reset Tanggal Ini
                 </button>
             </form>
+            {% endif %}
         </div>
     </div>
 
@@ -135,7 +155,7 @@
                                 <th rowspan="2" class="align-middle">CLUSTER</th>
                                 <th rowspan="2" class="align-middle">UNIT</th>
                                 <th colspan="3">BOOKING</th>
-                                <th colspan="3">PENAGIHAN KOL 2A KE 1</th>
+                                <th colspan="3">PENAGIHAN KOL 2A</th>
                                 <th colspan="3">RESTRU KOL 2</th>
                                 <th rowspan="2" class="align-middle" style="width: 110px; min-width: 110px;">AKSI</th>
                             </tr>
@@ -205,7 +225,8 @@
 
                                 <td>
                                     <div class="d-flex gap-1 justify-content-center">
-                                        <button class="btn btn-sm btn-outline-warning py-0 px-1 btn-edit-report"
+                                        {% if current_user.role in ['SGP', 'CAO'] %}
+                                          <button class="btn btn-sm btn-outline-warning py-0 px-1 btn-edit-report"
                                             title="Edit Data Laporan Unit" data-report-id="{{ row.report_id }}"
                                             data-unit-name="{{ row.official_name }}"
                                             data-booking-kum="{{ row.booking_kum }}"
@@ -225,11 +246,37 @@
                                             data-plan-restru-notes="{{ row.plan_restru_notes if row.plan_restru_notes else '' }}">
                                             Edit
                                         </button>
-                                        <button onclick="showRevisionHistory('{{ row.report_id }}')"
-                                            class="btn btn-sm btn-outline-info py-0 px-1"
-                                            title="Lihat Riwayat Edit Laporan">
+                                          {% endif %}
+                                        <button type="button"
+                                                onclick="showRevisionHistory('{{ row.report_id }}')"
+                                                class="btn btn-sm btn-outline-info py-0 px-1"
+                                                title="Lihat Riwayat Edit Laporan">
                                             Riwayat
                                         </button>
+                                        {% if current_user.role == 'CAO' %}
+                                        <form action="{{ url_for('recap.upload_report_to_mbcm', report_id=row.report_id, report_type='plan') }}" method="POST" class="d-inline" onsubmit="return confirm('Upload Rencana unit {{ row.official_name }} ke MBCM?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-primary py-0 px-1" title="Upload Rencana ke MBCM">
+                                                Upload Rencana
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                        {% if current_user.role in ['SGP', 'CAO'] %}
+                                        <form
+                                            action="{{ url_for('recap.delete_single_unit_report', report_id=row.report_id) }}"
+                                            method="POST"
+                                            onsubmit="return confirm('Hapus seluruh laporan Rencana dan Realisasi unit {{ row.official_name }} pada tanggal ini?');"
+                                            class="d-inline">
+
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger py-0 px-1"
+                                                    title="Hapus seluruh laporan unit ini">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                        {% endif %}
                                     </div>
                                 </td>
                                 {% else %}
@@ -265,7 +312,7 @@
                             <th rowspan="2" class="align-middle">CLUSTER</th>
                             <th rowspan="2" class="align-middle">UNIT</th>
                             <th colspan="3">BOOKING</th>
-                            <th colspan="3">PENAGIHAN KOL 2A KE 1</th>
+                            <th colspan="3">PENAGIHAN KOL 2A</th>
                             <th colspan="3">RENCANA KUNJUNGAN LEADS</th>
                             <th colspan="3">RESTRU KOL 2</th>
                             <th rowspan="2" class="align-middle" style="width: 110px; min-width: 110px;">AKSI</th>
@@ -342,7 +389,8 @@
 
                                 <td>
                                     <div class="d-flex gap-1 justify-content-center">
-                                        <button class="btn btn-sm btn-outline-warning py-0 px-1 btn-edit-report"
+                                        {% if current_user.role in ['SGP', 'CAO'] %}
+                                          <button class="btn btn-sm btn-outline-warning py-0 px-1 btn-edit-report"
                                             title="Edit Data Laporan Unit" data-report-id="{{ row.report_id }}"
                                             data-unit-name="{{ row.official_name }}"
                                             data-booking-kum="{{ row.booking_kum }}"
@@ -362,21 +410,34 @@
                                             data-plan-restru-notes="{{ row.plan_restru_notes if row.plan_restru_notes else '' }}">
                                             Edit
                                         </button>
-                                        <button onclick="showRevisionHistory('{{ row.report_id }}')"
-                                            class="btn btn-sm btn-outline-info py-0 px-1"
-                                            title="Lihat Riwayat Edit Laporan">
+                                          {% endif %}
+                                        <button type="button"
+                                                onclick="showRevisionHistory('{{ row.report_id }}')"
+                                                class="btn btn-sm btn-outline-info py-0 px-1"
+                                                title="Lihat Riwayat Edit Laporan">
                                             Riwayat
                                         </button>
-                                        <form
+                                        {% if current_user.role == 'CAO' %}
+                                        <form action="{{ url_for('recap.upload_report_to_mbcm', report_id=row.report_id, report_type='real') }}" method="POST" class="d-inline" onsubmit="return confirm('Upload Realisasi unit {{ row.official_name }} ke MBCM?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-primary py-0 px-1" title="Upload Realisasi ke MBCM">
+                                                Upload Realisasi
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                        {% if current_user.role in ['SGP', 'CAO'] %}
+                                          <form
                                             action="{{ url_for('recap.delete_single_unit_report', report_id=row.report_id) }}"
                                             method="POST"
                                             onsubmit="return confirm('Hapus data laporan unit {{ row.official_name }}?');"
                                             class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                             <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1"
                                                 title="Hapus laporan unit ini">
                                                 Hapus
                                             </button>
-                                        </form>
+                                        </form
+                                          {% endif %}
                                     </div>
                                 </td>
                                 {% else %}
@@ -424,188 +485,9 @@
 </div>
 
 <!-- MODAL EDIT LAPORAN UNIT -->
-<div class="modal fade" id="editReportModal" tabindex="-1" aria-labelledby="editReportModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <form id="editReportForm" method="POST">
-                <div class="modal-header bg-warning text-dark">
-                    <h5 class="modal-title fw-bold" id="editReportModalLabel">Edit Laporan Unit</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <!-- NAV TABS DI DALAM MODAL EDIT -->
-                    <ul class="nav nav-pills nav-fill mb-3" id="editModalTab" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active fw-bold" id="edit-real-tab" data-bs-toggle="pill"
-                                data-bs-target="#edit-real-pane" type="button" role="tab">
-                                Data Realisasi
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link fw-bold" id="edit-plan-tab" data-bs-toggle="pill"
-                                data-bs-target="#edit-plan-pane" type="button" role="tab">
-                                Data Rencana
-                            </button>
-                        </li>
-                    </ul>
-
-                    <div class="tab-content" id="editModalTabContent">
-                        <!-- PANE EDIT REALISASI -->
-                        <div class="tab-pane fade show active" id="edit-real-pane" role="tabpanel">
-                            <div class="row g-3">
-                                <div class="col-12">
-                                    <h6 class="fw-bold text-primary border-bottom pb-1 mb-2">Booking Realisasi (Rp.
-                                        Juta)</h6>
-                                    <div class="row g-2">
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Booking KUM</label>
-                                            <input type="number" name="booking_kum_amount" id="edit_booking_kum"
-                                                class="form-control form-control-sm" min="0">
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Booking KUR</label>
-                                            <input type="number" name="booking_kur_amount" id="edit_booking_kur"
-                                                class="form-control form-control-sm" min="0">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12">
-                                    <h6 class="fw-bold text-success border-bottom pb-1 mb-2">Penagihan 2A ke 1 (Rp.
-                                        Juta)</h6>
-                                    <div class="row g-2">
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Penagihan KUM</label>
-                                            <input type="number" name="collection_kum_amount" id="edit_collection_kum"
-                                                class="form-control form-control-sm" min="0">
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Penagihan KUR</label>
-                                            <input type="number" name="collection_kur_amount" id="edit_collection_kur"
-                                                class="form-control form-control-sm" min="0">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12">
-                                    <h6 class="fw-bold text-dark border-bottom pb-1 mb-2">Rencana Kunjungan Leads</h6>
-                                    <div class="row g-2">
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Leads KUM</label>
-                                            <input type="number" name="leads_kum" id="edit_leads_kum"
-                                                class="form-control form-control-sm" min="0">
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Leads KUR</label>
-                                            <input type="number" name="leads_kur" id="edit_leads_kur"
-                                                class="form-control form-control-sm" min="0">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12">
-                                    <h6 class="fw-bold text-secondary border-bottom pb-1 mb-2">Restru Kol 2 (Realisasi)
-                                    </h6>
-                                    <div class="row g-2">
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Rekening</label>
-                                            <input type="number" name="restru_accounts" id="edit_restru_accounts"
-                                                class="form-control form-control-sm" placeholder="-" min="0">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Bade (Rp. Juta)</label>
-                                            <input type="number" name="restru_bade" id="edit_restru_bade"
-                                                class="form-control form-control-sm" placeholder="-" min="0">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Keterangan (Restru)</label>
-                                            <textarea name="restru_notes" id="edit_restru_notes"
-                                                class="form-control form-control-sm" rows="3"
-                                                placeholder="-"></textarea>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- PANE EDIT RENCANA -->
-                        <div class="tab-pane fade" id="edit-plan-pane" role="tabpanel">
-                            <div class="row g-3">
-                                <div class="col-12">
-                                    <h6 class="fw-bold text-primary border-bottom pb-1 mb-2">Rencana Booking (Rp. Juta)
-                                    </h6>
-                                    <div class="row g-2">
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Rencana Booking KUM</label>
-                                            <input type="number" name="plan_booking_kum_amount"
-                                                id="edit_plan_booking_kum" class="form-control form-control-sm" min="0">
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Rencana Booking KUR</label>
-                                            <input type="number" name="plan_booking_kur_amount"
-                                                id="edit_plan_booking_kur" class="form-control form-control-sm" min="0">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12">
-                                    <h6 class="fw-bold text-success border-bottom pb-1 mb-2">Rencana Penagihan 2A ke 1
-                                        (Rp. Juta)</h6>
-                                    <div class="row g-2">
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Rencana Penagihan
-                                                KUM</label>
-                                            <input type="number" name="plan_collection_kum_amount"
-                                                id="edit_plan_collection_kum" class="form-control form-control-sm"
-                                                min="0">
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Rencana Penagihan
-                                                KUR</label>
-                                            <input type="number" name="plan_collection_kur_amount"
-                                                id="edit_plan_collection_kur" class="form-control form-control-sm"
-                                                min="0">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12">
-                                    <h6 class="fw-bold text-secondary border-bottom pb-1 mb-2">Rencana Restru Kol 2</h6>
-                                    <div class="row g-2">
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Rekening (Rencana)</label>
-                                            <input type="number" name="plan_restru_accounts"
-                                                id="edit_plan_restru_accounts" class="form-control form-control-sm"
-                                                placeholder="-" min="0">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Bade Rencana (Rp.
-                                                Juta)</label>
-                                            <input type="number" name="plan_restru_bade" id="edit_plan_restru_bade"
-                                                class="form-control form-control-sm" placeholder="-" min="0">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Keterangan Rencana
-                                                Restru</label>
-                                            <textarea name="plan_restru_notes" id="edit_plan_restru_notes"
-                                                class="form-control form-control-sm" rows="3"
-                                                placeholder="-"></textarea>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-mandiri-secondary btn-sm" data-bs-dismiss="modal">BATAL</button>
-                    <button type="submit" class="btn btn-mandiri-gold btn-sm fw-bold">SIMPAN PERUBAHAN</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
+{% if current_user.is_authenticated and current_user.role in ['SGP', 'CAO'] %}
+    {% include "components/edit_report_modal.html" %}
+{% endif %}
 <!-- SCRIPT PENDUKUNG INTEGRASI WA, EXPORT PNG, AUDIT MODAL & CHART.JS -->
 <script>
     // 1. SALIN FORMAT TEKS WA
@@ -629,43 +511,119 @@
 
 
     // 3. SHOW REVISION HISTORY MODAL
+
     function showRevisionHistory(reportId) {
         const modalEl = document.getElementById('revisionModal');
         const modalBody = document.getElementById('revisionModalBody');
-        const modal = new bootstrap.Modal(modalEl);
+        const modalTitle = document.getElementById('revisionModalLabel');
 
-        modalBody.innerHTML = `<div class="text-center py-4"><div class="spinner-border text-info" role="status"></div></div>`;
+        if (!modalEl || !modalBody || !modalTitle) {
+            console.error('Komponen modal Riwayat tidak ditemukan.');
+            alert('Modal Riwayat tidak ditemukan pada halaman.');
+            return;
+        }
+
+        if (!reportId || reportId === 'None') {
+            alert('ID laporan tidak tersedia.');
+            return;
+        }
+
+        if (typeof bootstrap === 'undefined') {
+            console.error('Bootstrap JavaScript belum dimuat.');
+            alert('Bootstrap JavaScript belum tersedia.');
+            return;
+        }
+
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+        modalTitle.textContent = 'Riwayat Edit Laporan';
+        modalBody.innerHTML =
+            '<div class="text-center py-4">' +
+            '<div class="spinner-border text-info" role="status"></div>' +
+            '<p class="mt-2">Memuat riwayat...</p>' +
+            '</div>';
+
         modal.show();
 
-        fetch(`/recap/report/${reportId}/revisions`)
-            .then(res => res.json())
-            .then(data => {
-                document.getElementById('revisionModalLabel').innerText = `Riwayat Edit: ${data.unit_name} (${data.report_date})`;
-                if (!data.revisions || data.revisions.length === 0) {
-                    modalBody.innerHTML = `<div class="alert alert-secondary text-center mb-0">Belum ada riwayat editan sebelumnya. Laporan ini tersimpan dari versi awal.</div>`;
-                    return;
-                }
+        fetch(`/recap/report/${encodeURIComponent(reportId)}/revisions`, {
+            method: 'GET',
+            credentials: 'same-origin'
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            modalTitle.textContent =
+                `Riwayat Edit: ${data.unit_name} (${data.report_date})`;
 
-                let html = `<div class="list-group">`;
-                data.revisions.forEach((rev, idx) => {
-                    html += `
-                    <div class="list-group-item">
-                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                            <h6 class="mb-0 fw-bold text-primary">Revisi #${data.revisions.length - idx}</h6>
-                            <small class="text-muted">${rev.changed_at}</small>
-                        </div>
-                        <p class="mb-1 text-secondary small"><strong>Catatan:</strong> ${rev.change_note}</p>
-                        <div class="bg-light p-2 rounded border font-monospace small" style="white-space: pre-wrap; max-height:120px; overflow-y:auto;">${rev.previous_raw_report || '-'}</div>
-                    </div>
-                `;
-                });
-                html += `</div>`;
-                modalBody.innerHTML = html;
-            })
-            .catch(err => {
-                modalBody.innerHTML = `<div class="alert alert-danger mb-0">Gagal memuat riwayat revisi.</div>`;
+            modalBody.innerHTML = '';
+
+            if (!data.revisions || data.revisions.length === 0) {
+                const emptyMessage = document.createElement('div');
+                emptyMessage.className =
+                    'alert alert-secondary text-center mb-0';
+                emptyMessage.textContent =
+                    'Belum ada riwayat perubahan untuk laporan ini.';
+                modalBody.appendChild(emptyMessage);
+                return;
+            }
+
+            const list = document.createElement('div');
+            list.className = 'list-group';
+
+            data.revisions.forEach((rev, index) => {
+                const item = document.createElement('div');
+                item.className = 'list-group-item';
+
+                const heading = document.createElement('h6');
+                heading.className = 'fw-bold text-primary';
+                heading.textContent =
+                    `Revisi #${data.revisions.length - index}`;
+
+                const time = document.createElement('small');
+                time.className = 'text-muted d-block mb-2';
+                time.textContent = rev.changed_at || '-';
+
+                const note = document.createElement('p');
+                note.className = 'mb-2 small';
+                note.textContent =
+                    `Catatan: ${rev.change_note || 'Pembaruan laporan'}`;
+
+                const previous = document.createElement('div');
+                previous.className =
+                    'bg-light p-2 rounded border font-monospace small';
+                previous.style.whiteSpace = 'pre-wrap';
+                previous.style.maxHeight = '160px';
+                previous.style.overflowY = 'auto';
+                previous.textContent = rev.previous_raw_report || '-';
+
+                item.appendChild(heading);
+                item.appendChild(time);
+                item.appendChild(note);
+                item.appendChild(previous);
+
+                list.appendChild(item);
             });
+
+            modalBody.appendChild(list);
+        })
+        .catch(error => {
+            console.error('Gagal mengambil riwayat:', error);
+
+            modalBody.innerHTML = '';
+
+            const errorMessage = document.createElement('div');
+            errorMessage.className = 'alert alert-danger mb-0';
+            errorMessage.textContent =
+                `Gagal memuat riwayat laporan (${error.message}).`;
+
+            modalBody.appendChild(errorMessage);
+        });
     }
+
 
     // 4. OPEN EDIT REPORT MODAL
     document.addEventListener('click', function (e) {

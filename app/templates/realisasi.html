@@ -1,45 +1,39 @@
 {% extends "base.html" %}
-
 {% block content %}
+
+<style>
+#recapRealTableContainer .table-recap .d-flex.gap-1 > button,
+#recapRealTableContainer .table-recap .d-flex.gap-1 > form > button {
+    height: 48px;
+    min-width: 64px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px !important;
+    line-height: 1.2;
+    white-space: normal;
+}
+</style>
 <div class="d-flex flex-column gap-3">
-    <!-- BAGIAN 1: INPUT LAPORAN REALISASI BOOKING -->
+    <!-- BAGIAN 1: INPUT REALISASI LANGSUNG -->
+    {% if current_user.is_authenticated and current_user.role == 'SGP' %}
     <div class="ws-panel">
         <div class="ws-panel-header">
             <h5 class="ws-panel-title">Input Laporan Realisasi Booking</h5>
             <span class="badge bg-warning text-dark fs-7">Sheet 2</span>
         </div>
         <div class="ws-panel-body">
-            <form action="{{ url_for('reports.parse_reports') }}" method="POST">
-                <input type="hidden" name="source_page" value="realisasi">
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label for="manual_date" class="form-label">Tanggal Rekap (Opsional)</label>
-                        <input type="date" class="form-control" id="manual_date" name="manual_date"
-                            value="{{ selected_date }}">
-                        <div class="form-text">Dapat terdeteksi otomatis dari teks laporan.</div>
-                    </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h6 class="fw-bold mb-1">Pengisian Realisasi Harian</h6>
+                    <p class="text-secondary mb-0">Isi data Booking, Penagihan, Visit Leads, dan Restrukturisasi secara langsung melalui formulir.</p>
                 </div>
-                <div class="mb-3">
-                    <label for="raw_report_text" class="form-label">
-                        Tempel Teks Laporan Realisasi
-                    </label>
-                    <textarea class="form-control font-monospace" id="raw_report_text" name="raw_report_text" rows="7"
-                        placeholder="Tempelkan laporan Realisasi Booking di sini...&#10;Contoh:&#10;LAPORAN Jambu 27/07/2026&#10;Booking: KUM 40, KUR 80&#10;...">{{ raw_text }}</textarea>
-                </div>
-
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-mandiri-primary px-4">PROSES REALISASI</button>
-                    <button type="submit" formaction="{{ url_for('reports.reset_reports') }}"
-                        class="btn btn-mandiri-secondary">RESET</button>
-                </div>
-            </form>
+                <a href="{{ url_for('reports.manual_real_entry') }}" class="btn btn-mandiri-primary px-4">ISI LAPORAN REALISASI</a>
+            </div>
         </div>
     </div>
-
-    <!-- BAGIAN 2: HASIL PEMBACAAN LAPORAN (PREVIEW) -->
-    {% if preview_items %}
-    {% include "parse_preview.html" %}
     {% endif %}
+
 
     <!-- BAGIAN 3: TABEL REKAP REALISASI BOOKING (SHEET 2) -->
     {% if recap and recap.unit_rows %}
@@ -99,7 +93,7 @@
                             <th rowspan="2" class="align-middle">CLUSTER</th>
                             <th rowspan="2" class="align-middle">Unit</th>
                             <th colspan="3">Booking</th>
-                            <th colspan="3">Penagihan Kol 2A ke 1</th>
+                            <th colspan="3">Penagihan Kol 2A</th>
                             <th colspan="3">Rencana Kunjungan Leads</th>
                             <th colspan="3">Restru Kol 2</th>
                             <th rowspan="2" class="align-middle" style="width: 110px; min-width: 110px;">Aksi</th>
@@ -178,7 +172,16 @@
                                         data-plan-restru-notes="{{ row.plan_restru_notes if row.plan_restru_notes else '' }}">
                                         EDIT
                                     </button>
+                                    {% if current_user.role == 'CAO' %}
+                                    <form action="{{ url_for('recap.upload_report_to_mbcm', report_id=row.report_id, report_type='real') }}" method="POST" class="d-inline" onsubmit="return confirm('Upload Realisasi unit {{ row.official_name }} ke MBCM?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-primary py-0 px-2" title="Upload Realisasi ke MBCM">
+                                            Upload Realisasi
+                                        </button>
+                                    </form>
+                                    {% endif %}
                                     <form action="{{ url_for('recap.delete_single_unit_report', report_id=row.report_id) }}" method="POST" onsubmit="return confirm('Hapus data laporan unit {{ row.official_name }}?');" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                         <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Hapus laporan unit ini">HAPUS</button>
                                     </form>
                                 </div>
@@ -269,4 +272,9 @@
     </script>
     {% endif %}
 </div>
+<!-- MODAL EDIT LAPORAN REALISASI -->
+{% if current_user.is_authenticated and current_user.role in ['SGP', 'CAO'] %}
+    {% include "components/edit_report_modal.html" %}
+    {% include "components/edit_report_script.html" %}
+{% endif %}
 {% endblock %}

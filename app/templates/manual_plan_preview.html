@@ -1,0 +1,67 @@
+
+{% extends "base.html" %}
+{% block content %}
+<div class="ws-panel">
+    <div class="ws-panel-header">
+        <h5 class="ws-panel-title">Preview Rencana Langsung</h5>
+        <span class="badge bg-info text-dark">Belum Disimpan</span>
+    </div>
+    <div class="ws-panel-body">
+        <p><strong>Unit:</strong> {{ unit.official_name }}</p>
+        <p><strong>Tanggal:</strong> {{ data.report_date }}</p>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm text-center align-middle">
+                <thead>
+                    <tr>
+                        <th colspan="3">Rencana Booking</th>
+                        <th colspan="3">Rencana Penagihan</th>
+                        <th colspan="3">Rencana Restrukturisasi</th>
+                    </tr>
+                    <tr>
+                        <th>KUM</th>
+                        <th>KUR</th>
+                        <th>Blended</th>
+                        <th>KUM</th>
+                        <th>KUR</th>
+                        <th>Blended</th>
+                        <th>Rekening</th>
+                        <th>BADE</th>
+                        <th>Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>{{ data.numbers.plan_booking_kum }}</td>
+                        <td>{{ data.numbers.plan_booking_kur }}</td>
+                        <td>{{ data.numbers.plan_booking_kum + data.numbers.plan_booking_kur }}</td>
+                        <td>{{ data.numbers.plan_collection_kum }}</td>
+                        <td>{{ data.numbers.plan_collection_kur }}</td>
+                        <td>{{ data.numbers.plan_collection_kum + data.numbers.plan_collection_kur }}</td>
+                        <td>{{ data.numbers.plan_restru_accounts if data.numbers.plan_restru_accounts is not none else '-' }}</td>
+                        <td>{{ data.numbers.plan_restru_bade if data.numbers.plan_restru_bade is not none else '-' }}</td>
+                        <td>{{ data.notes or '-' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% if existing_plan %}
+        <div class="alert alert-warning">Rencana pada tanggal ini sudah tersedia. Penyimpanan akan mengganti data Rencana sebelumnya.</div>
+        {% elif existing_real %}
+        <div class="alert alert-info">Realisasi sudah tersedia pada tanggal ini. Data Realisasi tidak akan diubah.</div>
+        {% endif %}
+        <form method="POST" action="{{ url_for('reports.manual_plan_confirm') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if existing_plan %}
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="replace_existing" id="replace_existing" value="yes" required>
+                <label class="form-check-label" for="replace_existing">Saya memahami bahwa data Rencana sebelumnya akan diganti.</label>
+            </div>
+            {% endif %}
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-mandiri-primary px-4">KONFIRMASI DAN SIMPAN</button>
+                <a href="{{ url_for('reports.manual_plan_entry') }}" class="btn btn-mandiri-secondary">UBAH ISIAN</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

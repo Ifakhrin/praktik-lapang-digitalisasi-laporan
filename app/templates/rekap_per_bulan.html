@@ -1,0 +1,194 @@
+
+{% extends "base.html" %}
+{% block content %}
+{% set nama_bulan = {1:'Januari',2:'Februari',3:'Maret',4:'April',5:'Mei',6:'Juni',7:'Juli',8:'Agustus',9:'September',10:'Oktober',11:'November',12:'Desember'} %}
+<style>
+    .monthly-filter { display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end; }
+    .monthly-heading { color:#08294e;font-weight:800; }
+    .monthly-subtitle { color:#67778c;font-size:13px; }
+    .monthly-kpis { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px; }
+    .monthly-kpi { background:#fff;border:1px solid #dfe6ef;border-top:4px solid #f2aa00;border-radius:10px;padding:18px;min-width:0; }
+    .monthly-kpi-label { color:#596e84;font-size:13px;font-weight:700; }
+    .monthly-kpi-value { color:#08294e;font-size:25px;font-weight:800;margin:7px 0;overflow-wrap:anywhere; }
+    .monthly-kpi-detail { color:#61758b;font-size:12px;line-height:1.5; }
+    .monthly-charts { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:20px; }
+    .monthly-chart-card { background:#fff;border:1px solid #dfe6ef;border-radius:11px;padding:20px;min-width:0; }
+    .monthly-chart-title { margin:0;color:#08294e;font-weight:800;font-size:16px; }
+    .monthly-chart-caption { margin:5px 0 16px;color:#6c7c90;font-size:12px; }
+    .monthly-chart-area { position:relative;height:355px;width:100%; }
+    .monthly-chart-empty { color:#75869c;text-align:center;padding:100px 15px;font-size:14px; }
+    .monthly-restru { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px; }
+    .monthly-restru-box { padding:16px;background:#f5f8fc;border:1px solid #dfe6ef;border-radius:9px; }
+    .monthly-restru-values { display:flex;gap:22px;flex-wrap:wrap;margin-top:8px; }
+    .monthly-restru-value { font-size:19px;color:#08294e;font-weight:800; }
+    @media(max-width:1150px) { .monthly-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:900px) { .monthly-charts { grid-template-columns:1fr; } }
+    @media(max-width:600px) { .monthly-filter,.monthly-kpis,.monthly-restru { grid-template-columns:1fr; }.monthly-chart-card { padding:14px; }.monthly-chart-area { height:330px; } }
+</style>
+<div class="ws-panel mb-4">
+    <div class="ws-panel-header d-flex justify-content-between align-items-center">
+        <h5 class="ws-panel-title">Dashboard Rekap Bulanan</h5>
+        <span class="badge bg-warning text-dark">MBCM</span>
+    </div>
+    <div class="ws-panel-body">
+        <p class="monthly-subtitle mb-3">Pantau Rencana dan Realisasi Micro Banking Cluster Bogor 2 berdasarkan periode.</p>
+        <form method="GET" action="{{ url_for('recap.monthly_recap_page') }}" class="monthly-filter">
+            <div>
+                <label for="month" class="form-label fw-semibold">Bulan</label>
+                <select id="month" name="month" class="form-select" required>
+                    {% for nomor, nama in nama_bulan.items() %}
+                    <option value="{{ nomor }}" {% if nomor == recap.month %}selected{% endif %}>{{ nama }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="year" class="form-label fw-semibold">Tahun</label>
+                <input id="year" name="year" type="number" class="form-control" min="2000" max="2100" value="{{ recap.year }}" required>
+            </div>
+            <button type="submit" class="btn btn-mandiri-primary px-4">TAMPILKAN REKAP</button>
+        </form>
+    </div>
+</div>
+<div class="d-flex justify-content-between flex-wrap align-items-center gap-2 mb-3">
+    <h5 class="monthly-heading mb-0">Ringkasan {{ nama_bulan[recap.month] }} {{ recap.year }}</h5>
+    <span class="badge bg-secondary">{{ recap.unit_rows | length }} Unit</span>
+</div>
+<div class="monthly-kpis">
+    <div class="monthly-kpi">
+        <div class="monthly-kpi-label">Booking (Rp Juta)</div>
+        <div class="monthly-kpi-value">{{ '{:,}'.format(recap.cluster.real.booking_blended).replace(',', '.') }}</div>
+        <div class="monthly-kpi-detail">Realisasi Blended<br>Rencana: {{ '{:,}'.format(recap.cluster.plan.booking_blended).replace(',', '.') }}</div>
+    </div>
+    <div class="monthly-kpi">
+        <div class="monthly-kpi-label">Penagihan (Rp Juta)</div>
+        <div class="monthly-kpi-value">{{ '{:,}'.format(recap.cluster.real.collection_blended).replace(',', '.') }}</div>
+        <div class="monthly-kpi-detail">Realisasi Blended<br>Rencana: {{ '{:,}'.format(recap.cluster.plan.collection_blended).replace(',', '.') }}</div>
+    </div>
+    <div class="monthly-kpi">
+        <div class="monthly-kpi-label">Visit Leads</div>
+        <div class="monthly-kpi-value">{{ '{:,}'.format(recap.cluster.real.leads_total).replace(',', '.') }}</div>
+        <div class="monthly-kpi-detail">KUM: {{ recap.cluster.real.leads_kum }} · KUR: {{ recap.cluster.real.leads_kur }}</div>
+    </div>
+    <div class="monthly-kpi">
+        <div class="monthly-kpi-label">Entri Laporan</div>
+        <div class="monthly-kpi-value">{{ recap.cluster.plan_days + recap.cluster.real_days }}</div>
+        <div class="monthly-kpi-detail">{{ recap.cluster.plan_days }} Rencana · {{ recap.cluster.real_days }} Realisasi<br>Jumlah entri unit per tanggal</div>
+    </div>
+</div>
+{% if recap.cluster.plan_days == 0 and recap.cluster.real_days == 0 %}
+<div class="alert alert-info">Belum ada laporan Rencana maupun Realisasi yang tercatat untuk {{ nama_bulan[recap.month] }} {{ recap.year }}. Silakan pilih periode lain.</div>
+{% else %}
+<div id="monthlyChartWarning" class="alert alert-warning" hidden>Grafik tidak dapat dimuat. Pastikan koneksi internet tersedia untuk memuat Chart.js.</div>
+<div class="monthly-charts">
+    <section class="monthly-chart-card">
+        <h6 class="monthly-chart-title">Booking per Unit</h6>
+        <p class="monthly-chart-caption">Perbandingan total Rencana dan Realisasi Blended · Rp Juta</p>
+        <div class="monthly-chart-area"><canvas id="monthlyBookingChart" aria-label="Grafik Booking per unit" role="img"></canvas></div>
+    </section>
+    <section class="monthly-chart-card">
+        <h6 class="monthly-chart-title">Penagihan per Unit</h6>
+        <p class="monthly-chart-caption">Perbandingan total Rencana dan Realisasi Kol 2A ke 1 · Rp Juta</p>
+        <div class="monthly-chart-area"><canvas id="monthlyCollectionChart" aria-label="Grafik Penagihan per unit" role="img"></canvas></div>
+    </section>
+    <section class="monthly-chart-card">
+        <h6 class="monthly-chart-title">Kontribusi Visit Leads</h6>
+        <p class="monthly-chart-caption">Proporsi total kunjungan berdasarkan unit</p>
+        <div class="monthly-chart-area">
+            <canvas id="monthlyLeadsChart" aria-label="Diagram proporsi Visit Leads" role="img"></canvas>
+            <div id="monthlyLeadsEmpty" class="monthly-chart-empty" hidden>Belum ada Visit Leads untuk periode ini.</div>
+        </div>
+    </section>
+    <section class="monthly-chart-card">
+        <h6 class="monthly-chart-title">Restrukturisasi per Unit</h6>
+        <p class="monthly-chart-caption">Perbandingan jumlah rekening Rencana dan Realisasi</p>
+        <div class="monthly-chart-area"><canvas id="monthlyRestruChart" aria-label="Grafik rekening restrukturisasi per unit" role="img"></canvas></div>
+    </section>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof Chart === 'undefined') {
+            document.getElementById('monthlyChartWarning').hidden = false;
+            return;
+        }
+        const rows = {{ recap.unit_rows | tojson }};
+        const labels = rows.map(row => row.unit_name.replace(/^Bogor\s+/i, '').replace(/\s+1$/, ''));
+        const format = new Intl.NumberFormat('id-ID');
+        const planColor = '#3764aa';
+        const realColor = '#f3b21f';
+        function compareChart(canvasId, key, satuan) {
+            const canvas = document.getElementById(canvasId);
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Rencana', data: rows.map(row => row.plan[key]), backgroundColor: planColor, borderRadius: 4, maxBarThickness: 16 },
+                        { label: 'Realisasi', data: rows.map(row => row.real[key]), backgroundColor: realColor, borderRadius: 4, maxBarThickness: 16 }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } },
+                        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${format.format(ctx.parsed.x)} ${satuan}` } }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { precision: 0, callback: value => format.format(value) }, grid: { color: '#e8edf4' } },
+                        y: { ticks: { color: '#42546a', font: { size: 11 } }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+        compareChart('monthlyBookingChart', 'booking_blended', 'Rp Juta');
+        compareChart('monthlyCollectionChart', 'collection_blended', 'Rp Juta');
+        compareChart('monthlyRestruChart', 'restru_accounts', 'rekening');
+        const leads = rows.map(row => row.real.leads_total);
+        if (leads.every(value => value === 0)) {
+            document.getElementById('monthlyLeadsChart').hidden = true;
+            document.getElementById('monthlyLeadsEmpty').hidden = false;
+        } else {
+            new Chart(document.getElementById('monthlyLeadsChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{ data: leads, backgroundColor: ['#08294e', '#28558c', '#477cb6', '#f3b21f', '#e39a43', '#22a6a1', '#7c73aa'], borderWidth: 2, borderColor: '#ffffff', hoverOffset: 6 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 9, padding: 10, font: { size: 11 } } },
+                        tooltip: { callbacks: { label: ctx => `${ctx.label}: ${format.format(ctx.parsed)} kunjungan` } }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endif %}
+<div class="ws-panel mb-4">
+    <div class="ws-panel-header"><h5 class="ws-panel-title">Ringkasan Restrukturisasi Cluster</h5></div>
+    <div class="ws-panel-body">
+        <div class="monthly-restru">
+            <div class="monthly-restru-box">
+                <div class="monthly-kpi-label">Jumlah Rekening</div>
+                <div class="monthly-restru-values">
+                    <div><div class="monthly-kpi-detail">Rencana</div><div class="monthly-restru-value">{{ '{:,}'.format(recap.cluster.plan.restru_accounts).replace(',', '.') }}</div></div>
+                    <div><div class="monthly-kpi-detail">Realisasi</div><div class="monthly-restru-value">{{ '{:,}'.format(recap.cluster.real.restru_accounts).replace(',', '.') }}</div></div>
+                </div>
+            </div>
+            <div class="monthly-restru-box">
+                <div class="monthly-kpi-label">BADE</div>
+                <div class="monthly-restru-values">
+                    <div><div class="monthly-kpi-detail">Rencana</div><div class="monthly-restru-value">{{ '{:,}'.format(recap.cluster.plan.restru_bade).replace(',', '.') }}</div></div>
+                    <div><div class="monthly-kpi-detail">Realisasi</div><div class="monthly-restru-value">{{ '{:,}'.format(recap.cluster.real.restru_bade).replace(',', '.') }}</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="alert alert-info small">Rekap diperoleh dari penjumlahan laporan harian per unit pada periode yang dipilih. Pastikan indikator BADE dan indikator lain yang bersifat posisi/kumulatif memang boleh dijumlahkan sebelum digunakan sebagai laporan resmi.</div>
+{% endblock %}

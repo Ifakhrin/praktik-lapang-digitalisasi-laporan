@@ -13,6 +13,7 @@ class Unit(db.Model):
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     reports = db.relationship('DailyReport', back_populates='unit', lazy='dynamic')
+    users = db.relationship('User', back_populates='unit', lazy='dynamic')
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

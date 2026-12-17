@@ -1,0 +1,70 @@
+
+{% extends "base.html" %}
+{% block content %}
+<div class="ws-panel">
+    <div class="ws-panel-header">
+        <h5 class="ws-panel-title">Input Realisasi Langsung</h5>
+        <span class="badge bg-warning text-dark">SGP</span>
+    </div>
+    <div class="ws-panel-body">
+        <div class="alert alert-info">Silakan isi data Realisasi harian sesuai hasil kegiatan unit. Nilai Booking dan Penagihan menggunakan satuan Rp Juta.</div>
+        <p><strong>Unit:</strong> {{ unit.official_name }}</p>
+        <form method="POST" action="{{ url_for('reports.manual_real_entry') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Tanggal Realisasi</label>
+                    <input type="date" name="report_date" class="form-control" value="{{ values.report_date }}" required>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 h-100">
+                        <h6 class="fw-bold">Realisasi Booking (Rp Juta)</h6>
+                        <label class="form-label">KUM</label>
+                        <input type="number" name="real_booking_kum" class="form-control mb-3" min="0" step="1" value="{{ values.real_booking_kum }}" required>
+                        <label class="form-label">KUR</label>
+                        <input type="number" name="real_booking_kur" class="form-control" min="0" step="1" value="{{ values.real_booking_kur }}" required>
+                        <small class="text-muted">Total Blended dihitung otomatis dari KUM + KUR.</small>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 h-100">
+                        <h6 class="fw-bold">Realisasi Penagihan Kol 2A ke 1 (Rp Juta)</h6>
+                        <label class="form-label">KUM</label>
+                        <input type="number" name="real_collection_kum" class="form-control mb-3" min="0" step="1" value="{{ values.real_collection_kum }}" required>
+                        <label class="form-label">KUR</label>
+                        <input type="number" name="real_collection_kur" class="form-control" min="0" step="1" value="{{ values.real_collection_kur }}" required>
+                        <small class="text-muted">Total Blended dihitung otomatis dari KUM + KUR.</small>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 h-100">
+                        <h6 class="fw-bold">Kunjungan Leads</h6>
+                        <label class="form-label">KUM</label>
+                        <input type="number" name="real_leads_kum" class="form-control mb-3" min="0" step="1" value="{{ values.real_leads_kum }}" required>
+                        <label class="form-label">KUR</label>
+                        <input type="number" name="real_leads_kur" class="form-control" min="0" step="1" value="{{ values.real_leads_kur }}" required>
+                        <small class="text-muted">Total kunjungan dihitung otomatis dari KUM + KUR.</small>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 h-100">
+                        <h6 class="fw-bold">Realisasi Restrukturisasi Kol 2</h6>
+                        <label class="form-label">Rekening</label>
+                        <input type="number" name="real_restru_accounts" class="form-control mb-3" min="0" step="1" value="{{ values.real_restru_accounts }}">
+                        <label class="form-label">BADE</label>
+                        <input type="number" name="real_restru_bade" class="form-control mb-3" min="0" step="1" value="{{ values.real_restru_bade }}">
+                        <label class="form-label">Keterangan</label>
+                        <textarea name="real_restru_notes" class="form-control" rows="2" maxlength="1000">{{ values.real_restru_notes }}</textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-mandiri-primary px-4">LIHAT PREVIEW</button>
+                <a href="{{ url_for('reports.realisasi_page') }}" class="btn btn-mandiri-secondary">KEMBALI</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

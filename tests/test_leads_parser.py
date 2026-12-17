@@ -15,7 +15,7 @@ Total visit : 5"""
     assert data['total'] == 5
 
 def test_parse_leads_karadenan_format():
-    text = """Visit leads hari ini
+    text ="""Visit leads hari ini
 Total visit : 6 Debitur
 Berminat :
 Tdk berminat : 6

@@ -8,20 +8,22 @@ from app.extensions import db
 from app.models.unit import Unit
 from app.models.daily_report import DailyReport
 
-def get_available_dates() -> list:
-    """
-    Mengembalikan daftar tanggal (string YYYY-MM-DD) yang memiliki data laporan tersimpan,
-    diurutkan dari yang terbaru.
-    """
-    results = db.session.query(DailyReport.report_date).distinct().order_by(DailyReport.report_date.desc()).all()
+def get_available_dates(mbcm_only: bool = False) -> list:
+    query = db.session.query(DailyReport.report_date)
+    if mbcm_only:
+        query = query.filter(
+            DailyReport.plan_uploaded_to_mbcm.is_(True) |
+            DailyReport.real_uploaded_to_mbcm.is_(True)
+        )
+    results = query.distinct().order_by(DailyReport.report_date.desc()).all()
     return [r[0].strftime('%Y-%m-%d') for r in results if r[0]]
 
+def build_recap_data(report_date_str: str, unit_id_filter: int | None = None, mbcm_only: bool = False) -> dict:
 
-def build_recap_data(report_date_str: str) -> dict:
     """
     Membangun data rekapitulasi untuk tanggal tertentu (Rencana & Realisasi).
-    Selalu mengembalikan 7 unit dalam urutan display_order tetap,
-    ditambah 1 baris total cluster BOGOR 2 di bagian paling atas.
+    - unit_id_filter: jika diisi (SGP), hanya unit tersebut yang ditampilkan.
+      Jika None (CAO/CA/MBCM/admin), seluruh 7 unit ditampilkan.
     """
     try:
         report_date = datetime.strptime(report_date_str, '%Y-%m-%d').date()
@@ -34,11 +36,17 @@ def build_recap_data(report_date_str: str) -> dict:
             'error': 'Format tanggal tidak valid'
         }
 
-    # Fetch master units sorted by display_order
-    master_units = Unit.query.order_by(Unit.display_order.asc()).all()
+    # Fetch master units sorted by display_order; filter jika SGP
+    units_query = Unit.query.order_by(Unit.display_order.asc())
+    if unit_id_filter is not None:
+        units_query = units_query.filter(Unit.id == unit_id_filter)
+    master_units = units_query.all()
 
-    # Fetch daily reports for this date
-    reports = DailyReport.query.filter_by(report_date=report_date).all()
+    # Fetch daily reports for this date (filtered by unit jika SGP)
+    reports_query = DailyReport.query.filter_by(report_date=report_date)
+    if unit_id_filter is not None:
+        reports_query = reports_query.filter(DailyReport.unit_id == unit_id_filter)
+    reports = reports_query.all()
     reports_map = {r.unit_id: r for r in reports}
 
     unit_rows = []
@@ -73,6 +81,8 @@ def build_recap_data(report_date_str: str) -> dict:
 
     for unit in master_units:
         report = reports_map.get(unit.id)
+        if mbcm_only and report and not (report.plan_uploaded_to_mbcm or report.real_uploaded_to_mbcm):
+            report = None
         if report:
             has_plan_report = getattr(report, 'has_plan_submitted', False) or bool(
                 report.plan_booking_blended_amount > 0 or
@@ -89,6 +99,10 @@ def build_recap_data(report_date_str: str) -> dict:
                 report.restru_bade is not None or
                 report.restru_notes
             )
+
+            if mbcm_only:
+                has_plan_report = has_plan_report and report.plan_uploaded_to_mbcm
+                has_real_report = has_real_report and report.real_uploaded_to_mbcm
 
             if has_real_report:
                 cluster_totals['submitted_count'] += 1
@@ -195,16 +209,17 @@ def build_recap_data(report_date_str: str) -> dict:
         'cluster_summary': cluster_totals,
         'plan_cluster_summary': plan_cluster_totals,
         'unit_rows': unit_rows,
-        'available_dates': get_available_dates()
+        'available_dates': get_available_dates(mbcm_only=mbcm_only),
+        'is_sgp_view': unit_id_filter is not None
     }
 
 
-def populate_plan_sheet(ws, report_date_str: str):
+def populate_plan_sheet(ws, report_date_str: str, unit_id_filter: int | None = None):
     """
     Mengisi satu Worksheet openpyxl dengan format tabel RENCANA Booking harian
     persis seperti di foto (11 Kolom: A..K).
     """
-    recap = build_recap_data(report_date_str)
+    recap = build_recap_data(report_date_str, unit_id_filter=unit_id_filter)
 
     title_font = Font(name="Arial", size=14, bold=True, color="000000")
     subtitle_font = Font(name="Arial", size=10, italic=True, color="555555")
@@ -335,12 +350,12 @@ def populate_plan_sheet(ws, report_date_str: str):
     ws.column_dimensions['B'].width = 30
 
 
-def populate_recap_sheet(ws, report_date_str: str):
+def populate_recap_sheet(ws, report_date_str: str, unit_id_filter: int | None = None):
     """
     Mengisi satu Worksheet openpyxl dengan format tabel REALISASI harian
     lengkap (14 Kolom: A..N).
     """
-    recap = build_recap_data(report_date_str)
+    recap = build_recap_data(report_date_str, unit_id_filter=unit_id_filter)
 
     title_font = Font(name="Arial", size=14, bold=True, color="000000")
     subtitle_font = Font(name="Arial", size=10, italic=True, color="555555")
@@ -484,9 +499,10 @@ def populate_recap_sheet(ws, report_date_str: str):
     ws.column_dimensions['B'].width = 30
 
 
-def populate_summary_sheet(ws, dates: list):
+def populate_summary_sheet(ws, dates: list, unit_id_filter: int | None = None):
     """
     Mengisi Worksheet 'Ringkasan Semua Tanggal' dengan format tabel per tanggal.
+    - unit_id_filter: jika diisi (SGP), hanya data unit tersebut yang diekspor.
     """
     title_font = Font(name="Arial", size=14, bold=True, color="000000")
     subtitle_font = Font(name="Arial", size=10, italic=True, color="555555")
@@ -563,7 +579,7 @@ def populate_summary_sheet(ws, dates: list):
     current_row = 6
     # Iterasi setiap tanggal dari yang paling lama ke yang paling baru (chronological)
     for d_str in reversed(dates):
-        recap = build_recap_data(d_str)
+        recap = build_recap_data(d_str, unit_id_filter=unit_id_filter)
 
         # 1. Baris Banner Biru Penanda Tanggal
         ws.merge_cells(start_row=current_row, start_column=1, end_row=current_row, end_column=14)
@@ -656,22 +672,21 @@ def populate_summary_sheet(ws, dates: list):
     ws.column_dimensions['B'].width = 30
 
 
-def generate_recap_excel(report_date_str: str) -> io.BytesIO:
+def generate_recap_excel(report_date_str: str, unit_id_filter: int | None = None) -> io.BytesIO:
     """
-    Menghasilkan file Excel (.xlsx) dengan 2 Sheets:
-    - Sheet 1: Rencana
-    - Sheet 2: Realisasi
+    Menghasilkan file Excel (.xlsx) dengan 2 Sheets (Rencana & Realisasi).
+    - unit_id_filter: jika diisi (SGP), hanya data unit tersebut yang diekspor.
     """
     wb = Workbook()
-    
+
     # Sheet 1: Rencana
     ws_plan = wb.active
     ws_plan.title = "Rencana"
-    populate_plan_sheet(ws_plan, report_date_str)
+    populate_plan_sheet(ws_plan, report_date_str, unit_id_filter=unit_id_filter)
 
     # Sheet 2: Realisasi
     ws_real = wb.create_sheet(title="Realisasi")
-    populate_recap_sheet(ws_real, report_date_str)
+    populate_recap_sheet(ws_real, report_date_str, unit_id_filter=unit_id_filter)
 
     output = io.BytesIO()
     wb.save(output)
@@ -679,11 +694,12 @@ def generate_recap_excel(report_date_str: str) -> io.BytesIO:
     return output
 
 
-def generate_all_recaps_excel() -> io.BytesIO:
+def generate_all_recaps_excel(unit_id_filter: int | None = None) -> io.BytesIO:
     """
     Menghasilkan file Excel (.xlsx) gabungan berisi:
     1. Tab 'Ringkasan Semua Tanggal' (Master Summary)
     2. Tab Rencana & Realisasi untuk setiap tanggal.
+    - unit_id_filter: jika diisi (SGP), hanya data unit tersebut yang diekspor.
     """
     dates = get_available_dates()
 
@@ -692,12 +708,12 @@ def generate_all_recaps_excel() -> io.BytesIO:
     ws_summary.title = "Ringkasan Semua Tanggal"
 
     if dates:
-        populate_summary_sheet(ws_summary, dates)
+        populate_summary_sheet(ws_summary, dates, unit_id_filter=unit_id_filter)
         for date_str in reversed(dates):
             ws_plan = wb.create_sheet(title=f"Rencana {date_str}")
-            populate_plan_sheet(ws_plan, date_str)
+            populate_plan_sheet(ws_plan, date_str, unit_id_filter=unit_id_filter)
             ws_real = wb.create_sheet(title=f"Realisasi {date_str}")
-            populate_recap_sheet(ws_real, date_str)
+            populate_recap_sheet(ws_real, date_str, unit_id_filter=unit_id_filter)
     else:
         ws_summary.cell(row=1, column=1, value="Belum ada data laporan tersimpan.")
 
@@ -707,11 +723,12 @@ def generate_all_recaps_excel() -> io.BytesIO:
     return output
 
 
-def generate_wa_recap_text(report_date_str: str) -> str:
+def generate_wa_recap_text(report_date_str: str, unit_id_filter: int | None = None) -> str:
     """
     Menghasilkan teks ringkasan rekap harian dalam format rapi siap disalin ke WhatsApp.
+    - unit_id_filter: jika diisi (SGP), hanya data unit tersebut yang ditampilkan.
     """
-    recap = build_recap_data(report_date_str)
+    recap = build_recap_data(report_date_str, unit_id_filter=unit_id_filter)
     summary = recap.get('cluster_summary') or {}
     unit_rows = recap.get('unit_rows', [])
 

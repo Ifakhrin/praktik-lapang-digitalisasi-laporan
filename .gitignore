@@ -6,4 +6,4 @@ instance/
 *.db
 *.sqlite
 .pytest_cache/
-migrations/
+.vscode/

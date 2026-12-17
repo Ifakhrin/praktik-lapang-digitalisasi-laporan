@@ -1,0 +1,183 @@
+<!-- MODAL EDIT LAPORAN UNIT -->
+<div class="modal fade" id="editReportModal" tabindex="-1" aria-labelledby="editReportModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="editReportForm" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title fw-bold" id="editReportModalLabel">Edit Laporan Unit</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- NAV TABS DI DALAM MODAL EDIT -->
+                    <ul class="nav nav-pills nav-fill mb-3" id="editModalTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-bold" id="edit-real-tab" data-bs-toggle="pill"
+                                data-bs-target="#edit-real-pane" type="button" role="tab">
+                                Data Realisasi
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="edit-plan-tab" data-bs-toggle="pill"
+                                data-bs-target="#edit-plan-pane" type="button" role="tab">
+                                Data Rencana
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="editModalTabContent">
+                        <!-- PANE EDIT REALISASI -->
+                        <div class="tab-pane fade show active" id="edit-real-pane" role="tabpanel">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <h6 class="fw-bold text-primary border-bottom pb-1 mb-2">Booking Realisasi (Rp.
+                                        Juta)</h6>
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Booking KUM</label>
+                                            <input type="number" name="booking_kum_amount" id="edit_booking_kum"
+                                                class="form-control form-control-sm" min="0">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Booking KUR</label>
+                                            <input type="number" name="booking_kur_amount" id="edit_booking_kur"
+                                                class="form-control form-control-sm" min="0">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <h6 class="fw-bold text-success border-bottom pb-1 mb-2">Penagihan 2A ke 1 (Rp.
+                                        Juta)</h6>
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Penagihan KUM</label>
+                                            <input type="number" name="collection_kum_amount" id="edit_collection_kum"
+                                                class="form-control form-control-sm" min="0">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Penagihan KUR</label>
+                                            <input type="number" name="collection_kur_amount" id="edit_collection_kur"
+                                                class="form-control form-control-sm" min="0">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <h6 class="fw-bold text-dark border-bottom pb-1 mb-2">Rencana Kunjungan Leads</h6>
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Leads KUM</label>
+                                            <input type="number" name="leads_kum" id="edit_leads_kum"
+                                                class="form-control form-control-sm" min="0">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Leads KUR</label>
+                                            <input type="number" name="leads_kur" id="edit_leads_kur"
+                                                class="form-control form-control-sm" min="0">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <h6 class="fw-bold text-secondary border-bottom pb-1 mb-2">Restru Kol 2 (Realisasi)
+                                    </h6>
+                                    <div class="row g-2">
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Rekening</label>
+                                            <input type="number" name="restru_accounts" id="edit_restru_accounts"
+                                                class="form-control form-control-sm" placeholder="-" min="0">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Bade (Rp. Juta)</label>
+                                            <input type="number" name="restru_bade" id="edit_restru_bade"
+                                                class="form-control form-control-sm" placeholder="-" min="0">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Keterangan (Restru)</label>
+                                            <textarea name="restru_notes" id="edit_restru_notes"
+                                                class="form-control form-control-sm" rows="3"
+                                                placeholder="-"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PANE EDIT RENCANA -->
+                        <div class="tab-pane fade" id="edit-plan-pane" role="tabpanel">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <h6 class="fw-bold text-primary border-bottom pb-1 mb-2">Rencana Booking (Rp. Juta)
+                                    </h6>
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Rencana Booking KUM</label>
+                                            <input type="number" name="plan_booking_kum_amount"
+                                                id="edit_plan_booking_kum" class="form-control form-control-sm" min="0">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Rencana Booking KUR</label>
+                                            <input type="number" name="plan_booking_kur_amount"
+                                                id="edit_plan_booking_kur" class="form-control form-control-sm" min="0">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <h6 class="fw-bold text-success border-bottom pb-1 mb-2">Rencana Penagihan 2A ke 1
+                                        (Rp. Juta)</h6>
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Rencana Penagihan
+                                                KUM</label>
+                                            <input type="number" name="plan_collection_kum_amount"
+                                                id="edit_plan_collection_kum" class="form-control form-control-sm"
+                                                min="0">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold mb-1">Rencana Penagihan
+                                                KUR</label>
+                                            <input type="number" name="plan_collection_kur_amount"
+                                                id="edit_plan_collection_kur" class="form-control form-control-sm"
+                                                min="0">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <h6 class="fw-bold text-secondary border-bottom pb-1 mb-2">Rencana Restru Kol 2</h6>
+                                    <div class="row g-2">
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Rekening (Rencana)</label>
+                                            <input type="number" name="plan_restru_accounts"
+                                                id="edit_plan_restru_accounts" class="form-control form-control-sm"
+                                                placeholder="-" min="0">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Bade Rencana (Rp.
+                                                Juta)</label>
+                                            <input type="number" name="plan_restru_bade" id="edit_plan_restru_bade"
+                                                class="form-control form-control-sm" placeholder="-" min="0">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Keterangan Rencana
+                                                Restru</label>
+                                            <textarea name="plan_restru_notes" id="edit_plan_restru_notes"
+                                                class="form-control form-control-sm" rows="3"
+                                                placeholder="-"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-mandiri-secondary btn-sm" data-bs-dismiss="modal">BATAL</button>
+                    <button type="submit" class="btn btn-mandiri-gold btn-sm fw-bold">SIMPAN PERUBAHAN</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

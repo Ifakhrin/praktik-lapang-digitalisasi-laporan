@@ -50,6 +50,27 @@ class DailyReport(db.Model):
     # Submission flags
     has_plan_submitted = db.Column(db.Boolean, default=False, nullable=False)
     has_real_submitted = db.Column(db.Boolean, default=False, nullable=False)
+    # Publication status to MBCM
+    plan_uploaded_to_mbcm = db.Column(db.Boolean, default=False, server_default=db.text('0'), nullable=False)
+    real_uploaded_to_mbcm = db.Column(db.Boolean, default=False, server_default=db.text('0'), nullable=False)
+
+    # Validation Status - Rencana (Plan)
+    # Status: 'pending' | 'validated' | 'rejected' -- INDEPENDEN dari realisasi
+    plan_validation_status = db.Column(db.String(20), default='pending', nullable=False)
+    plan_submitted_by = db.Column(db.Integer, db.ForeignKey('users.id', name='fk_dr_plan_submitted_by'), nullable=True)
+    plan_submitted_at = db.Column(db.DateTime, nullable=True)
+    plan_validated_by = db.Column(db.Integer, db.ForeignKey('users.id', name='fk_dr_plan_validated_by'), nullable=True)
+    plan_validated_at = db.Column(db.DateTime, nullable=True)
+    plan_validation_note = db.Column(db.Text, nullable=True)
+
+    # Validation Status - Realisasi (Real)
+    # Status: 'pending' | 'validated' | 'rejected' -- INDEPENDEN dari rencana
+    real_validation_status = db.Column(db.String(20), default='pending', nullable=False)
+    real_submitted_by = db.Column(db.Integer, db.ForeignKey('users.id', name='fk_dr_real_submitted_by'), nullable=True)
+    real_submitted_at = db.Column(db.DateTime, nullable=True)
+    real_validated_by = db.Column(db.Integer, db.ForeignKey('users.id', name='fk_dr_real_validated_by'), nullable=True)
+    real_validated_at = db.Column(db.DateTime, nullable=True)
+    real_validation_note = db.Column(db.Text, nullable=True)
 
     # Metadata fields
     raw_report_text = db.Column(db.Text, nullable=False)
@@ -63,12 +84,28 @@ class DailyReport(db.Model):
     unit = db.relationship('Unit', back_populates='reports')
     revisions = db.relationship('ReportRevision', back_populates='daily_report', lazy='dynamic', cascade='all, delete-orphan')
 
+    # Audit trail: submitter & validator untuk rencana dan realisasi
+    plan_submitter = db.relationship('User', foreign_keys=[plan_submitted_by], lazy='select')
+    plan_validator_user = db.relationship('User', foreign_keys=[plan_validated_by], lazy='select')
+    real_submitter = db.relationship('User', foreign_keys=[real_submitted_by], lazy='select')
+    real_validator_user = db.relationship('User', foreign_keys=[real_validated_by], lazy='select')
+
     __table_args__ = (
         db.UniqueConstraint('report_date', 'unit_id', name='uq_report_date_unit_id'),
     )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+
+    @property
+    def is_plan_locked(self) -> bool:
+        """Rencana terkunci jika sudah divalidasi CAO/CA. SGP tidak dapat mengedit."""
+        return self.plan_validation_status == 'validated'
+
+    @property
+    def is_real_locked(self) -> bool:
+        """Realisasi terkunci jika sudah divalidasi CAO/CA. SGP tidak dapat mengedit."""
+        return self.real_validation_status == 'validated'
 
     def to_dict(self):
         return {
@@ -118,6 +155,8 @@ class DailyReport(db.Model):
                 'bade': self.plan_restru_bade,
                 'notes': self.plan_restru_notes,
             },
+            'plan_validation_status': self.plan_validation_status,
+            'real_validation_status': self.real_validation_status,
             'parse_status': self.parse_status,
             'raw_report_text': self.raw_report_text
         }

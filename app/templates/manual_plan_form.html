@@ -1,0 +1,68 @@
+
+{% extends "base.html" %}
+{% block content %}
+<div class="ws-panel">
+    <div class="ws-panel-header">
+        <h5 class="ws-panel-title">Input Rencana Langsung</h5>
+        <span class="badge bg-warning text-dark">SGP</span>
+    </div>
+    <div class="ws-panel-body">
+        <p><strong>Unit:</strong> {{ unit.official_name }}</p>
+        <div class="alert alert-info">Isi data Rencana harian. Nilai Booking dan Penagihan menggunakan satuan Rp Juta.</div>
+        <form method="POST" action="{{ url_for('reports.manual_plan_entry') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Tanggal Rencana</label>
+                    <input type="date" name="report_date" class="form-control" value="{{ values.report_date }}" required>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 h-100">
+                        <h6 class="fw-bold">Rencana Booking (Rp Juta)</h6>
+                        <label class="form-label">KUM</label>
+                        <input type="number" name="plan_booking_kum" class="form-control mb-3" min="0" step="1" value="{{ values.plan_booking_kum }}" required>
+                        <label class="form-label">KUR</label>
+                        <input type="number" name="plan_booking_kur" class="form-control" min="0" step="1" value="{{ values.plan_booking_kur }}" required>
+                        <small class="text-muted">Blended dihitung otomatis dari KUM + KUR.</small>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 h-100">
+                        <h6 class="fw-bold">Rencana Penagihan Kol 2A ke 1 (Rp Juta)</h6>
+                        <label class="form-label">KUM</label>
+                        <input type="number" name="plan_collection_kum" class="form-control mb-3" min="0" step="1" value="{{ values.plan_collection_kum }}" required>
+                        <label class="form-label">KUR</label>
+                        <input type="number" name="plan_collection_kur" class="form-control" min="0" step="1" value="{{ values.plan_collection_kur }}" required>
+                        <small class="text-muted">Blended dihitung otomatis dari KUM + KUR.</small>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="border rounded p-3">
+                        <h6 class="fw-bold">Rencana Restrukturisasi Kol 2</h6>
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Rekening</label>
+                                <input type="number" name="plan_restru_accounts" class="form-control" min="0" step="1" value="{{ values.plan_restru_accounts }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">BADE</label>
+                                <input type="number" name="plan_restru_bade" class="form-control" min="0" step="1" value="{{ values.plan_restru_bade }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Keterangan</label>
+                                <textarea name="plan_restru_notes" class="form-control" rows="2" maxlength="1000">{{ values.plan_restru_notes }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-mandiri-primary px-4">LIHAT PREVIEW</button>
+                <a href="{{ url_for('reports.plan_page') }}" class="btn btn-mandiri-secondary">KEMBALI</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,21 +1,36 @@
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
 from datetime import date, datetime
+from flask_login import login_required, current_user
 from app.parser.report_splitter import split_reports
 from app.parser.validator import parse_single_report_block
 from app.reports.services import save_confirmed_report
 from app.recap.services import build_recap_data
+from app.auth.decorators import role_required
 
 reports_bp = Blueprint('reports', __name__)
 
 @reports_bp.route('/recap', methods=['GET'])
+@login_required
+@role_required('SGP', 'CAO', 'MBCM')
 def index():
     raw_plan_text = session.get('raw_plan_text', '')
     raw_text = session.get('raw_text', '')
     preview_items = session.get('preview_items', None)
     selected_date = session.get('selected_date', date.today().strftime('%Y-%m-%d'))
 
-    # Load recap table for the selected date
-    recap = build_recap_data(selected_date)
+    # Batasi data rekap berdasarkan role
+    if current_user.role == 'SGP':
+        if current_user.unit_id is None:
+            abort(403)
+        unit_id_filter = current_user.unit_id
+    else:
+        unit_id_filter = None
+
+    recap = build_recap_data(
+        selected_date,
+        unit_id_filter=unit_id_filter,
+        mbcm_only=(current_user.role == 'MBCM')
+    )
 
     return render_template(
         'index.html',
@@ -24,16 +39,30 @@ def index():
         preview_items=preview_items,
         selected_date=selected_date,
         recap=recap,
-        active_page='index'
+        active_page='index',
+        current_user=current_user
     )
 
 @reports_bp.route('/rencana', methods=['GET'])
+@login_required
+@role_required('SGP', 'CAO')
 def plan_page():
     raw_plan_text = session.get('raw_plan_text', '')
     preview_items = session.get('preview_items', None)
     selected_date = session.get('selected_date', date.today().strftime('%Y-%m-%d'))
 
-    recap = build_recap_data(selected_date)
+    # Batasi data rekap berdasarkan role
+    if current_user.role == 'SGP':
+        if current_user.unit_id is None:
+            abort(403)
+        unit_id_filter = current_user.unit_id
+    else:
+        unit_id_filter = None
+
+    recap = build_recap_data(
+        selected_date,
+        unit_id_filter=unit_id_filter
+    )
 
     return render_template(
         'rencana.html',
@@ -45,12 +74,25 @@ def plan_page():
     )
 
 @reports_bp.route('/realisasi', methods=['GET'])
+@login_required
+@role_required('SGP', 'CAO')
 def realisasi_page():
     raw_text = session.get('raw_text', '')
     preview_items = session.get('preview_items', None)
     selected_date = session.get('selected_date', date.today().strftime('%Y-%m-%d'))
 
-    recap = build_recap_data(selected_date)
+    # Batasi data rekap berdasarkan role
+    if current_user.role == 'SGP':
+        if current_user.unit_id is None:
+            abort(403)
+        unit_id_filter = current_user.unit_id
+    else:
+        unit_id_filter = None
+
+    recap = build_recap_data(
+        selected_date,
+        unit_id_filter=unit_id_filter
+    )
 
     return render_template(
         'realisasi.html',
@@ -61,140 +103,9 @@ def realisasi_page():
         active_page='realisasi'
     )
 
-@reports_bp.route('/parse', methods=['POST'])
-def parse_reports():
-    raw_plan_text = request.form.get('raw_plan_text', '').strip()
-    raw_report_text = request.form.get('raw_report_text', '').strip()
-    manual_date = request.form.get('manual_date', '').strip() or None
-    source_page = request.form.get('source_page', 'index')
-
-    if not raw_plan_text and not raw_report_text:
-        flash('Pesan kesalahan: Teks laporan (Rencana maupun Realisasi) tidak boleh kosong.', 'danger')
-        if source_page == 'rencana':
-            return redirect(url_for('reports.plan_page'))
-        elif source_page == 'realisasi':
-            return redirect(url_for('reports.realisasi_page'))
-        return redirect(url_for('reports.index'))
-
-    combined_blocks = []
-    if raw_plan_text:
-        for b in split_reports(raw_plan_text):
-            combined_blocks.append((b, 'plan'))
-    if raw_report_text:
-        for b in split_reports(raw_report_text):
-            combined_blocks.append((b, 'real'))
-
-    preview_items_dict = {}
-    unmatched_items = []
-    detected_dates = set()
-
-    for idx, (block, block_type) in enumerate(combined_blocks):
-        parsed = parse_single_report_block(block, manual_date=manual_date)
-        if block_type == 'real':
-            parsed['has_real_submitted'] = True
-            parsed['has_plan_submitted'] = False
-            parsed['plan_booking'] = {'kum_amount': 0, 'kur_amount': 0, 'blended_amount': 0}
-            parsed['plan_collection'] = {'kum_amount': 0, 'kur_amount': 0, 'blended_amount': 0}
-            parsed['plan_restru'] = {'accounts': None, 'bade': None, 'notes': None}
-        elif block_type == 'plan':
-            parsed['has_plan_submitted'] = True
-            parsed['has_real_submitted'] = False
-            parsed['booking'] = {'kum_amount': 0, 'kur_amount': 0, 'blended_amount': 0}
-            parsed['collection'] = {'kum_amount': 0, 'kur_amount': 0, 'blended_amount': 0}
-            parsed['leads'] = {'kum': 0, 'kur': 0, 'total': 0}
-            parsed['restru'] = {'accounts': None, 'bade': None, 'notes': None}
-
-        if parsed.get('report_date'):
-            detected_dates.add(parsed['report_date'])
-
-        unit_code = parsed.get('unit_code')
-        rep_date = parsed.get('report_date')
-
-        if unit_code and rep_date:
-            key = (unit_code, rep_date)
-
-        if unit_code and rep_date:
-            key = (unit_code, rep_date)
-
-            if key in preview_items_dict:
-                existing = preview_items_dict[key]
-
-                # Merge booking (realisasi)
-                existing['booking']['kum_amount'] = max(existing['booking']['kum_amount'], parsed['booking']['kum_amount'])
-                existing['booking']['kur_amount'] = max(existing['booking']['kur_amount'], parsed['booking']['kur_amount'])
-                existing['booking']['blended_amount'] = existing['booking']['kum_amount'] + existing['booking']['kur_amount']
-
-                # Merge collection
-                existing['collection']['kum_amount'] = max(existing['collection']['kum_amount'], parsed['collection']['kum_amount'])
-                existing['collection']['kur_amount'] = max(existing['collection']['kur_amount'], parsed['collection']['kur_amount'])
-                existing['collection']['blended_amount'] = existing['collection']['kum_amount'] + existing['collection']['kur_amount']
-
-                # Merge leads
-                existing['leads']['kum'] = max(existing['leads']['kum'], parsed['leads']['kum'])
-                existing['leads']['kur'] = max(existing['leads']['kur'], parsed['leads']['kur'])
-                existing['leads']['total'] = existing['leads']['kum'] + existing['leads']['kur']
-
-                # Merge restru
-                if parsed['restru'].get('accounts') is not None:
-                    existing['restru']['accounts'] = parsed['restru']['accounts']
-                if parsed['restru'].get('bade') is not None:
-                    existing['restru']['bade'] = parsed['restru']['bade']
-                if parsed['restru'].get('notes'):
-                    existing['restru']['notes'] = parsed['restru']['notes']
-
-                # Merge plan_booking
-                existing['plan_booking']['kum_amount'] = max(existing['plan_booking']['kum_amount'], parsed['plan_booking']['kum_amount'])
-                existing['plan_booking']['kur_amount'] = max(existing['plan_booking']['kur_amount'], parsed['plan_booking']['kur_amount'])
-                existing['plan_booking']['blended_amount'] = existing['plan_booking']['kum_amount'] + existing['plan_booking']['kur_amount']
-
-                # Merge plan_collection
-                existing['plan_collection']['kum_amount'] = max(existing['plan_collection']['kum_amount'], parsed['plan_collection']['kum_amount'])
-                existing['plan_collection']['kur_amount'] = max(existing['plan_collection']['kur_amount'], parsed['plan_collection']['kur_amount'])
-                existing['plan_collection']['blended_amount'] = existing['plan_collection']['kum_amount'] + existing['plan_collection']['kur_amount']
-
-                # Merge plan_restru
-                if parsed['plan_restru'].get('accounts') is not None:
-                    existing['plan_restru']['accounts'] = parsed['plan_restru']['accounts']
-                if parsed['plan_restru'].get('bade') is not None:
-                    existing['plan_restru']['bade'] = parsed['plan_restru']['bade']
-                if parsed['plan_restru'].get('notes'):
-                    existing['plan_restru']['notes'] = parsed['plan_restru']['notes']
-
-                existing['has_plan_submitted'] = existing.get('has_plan_submitted', False) or parsed.get('has_plan_submitted', False)
-                existing['has_real_submitted'] = existing.get('has_real_submitted', False) or parsed.get('has_real_submitted', False)
-
-                # Combine warnings & raw text
-                existing['warnings'].extend(parsed['warnings'])
-                existing['raw_report_text'] += "\n\n" + parsed['raw_report_text']
-            else:
-                preview_items_dict[key] = parsed
-        else:
-            unmatched_items.append(parsed)
-
-    preview_items = list(preview_items_dict.values()) + unmatched_items
-    for i, item in enumerate(preview_items):
-        item['index'] = i
-
-    batch_warnings = []
-    if len(detected_dates) > 1:
-        batch_warnings.append(
-            f"WARNING: Batch laporan memuat lebih dari satu tanggal ({', '.join(sorted(detected_dates))}). Data diproses berdasarkan tanggal masing-masing."
-        )
-
-    # Simpan di session sementara
-    session['raw_plan_text'] = raw_plan_text
-    session['raw_text'] = raw_report_text
-    session['preview_items'] = preview_items
-    session['selected_date'] = list(detected_dates)[0] if detected_dates else (manual_date or date.today().strftime('%Y-%m-%d'))
-    session['batch_warnings'] = batch_warnings
-
-    if source_page == 'rencana':
-        return redirect(url_for('reports.plan_page'))
-    elif source_page == 'realisasi':
-        return redirect(url_for('reports.realisasi_page'))
-    return redirect(url_for('reports.index'))
-
 @reports_bp.route('/confirm', methods=['POST'])
+@login_required
+@role_required('SGP')
 def confirm_reports():
     preview_items = session.get('preview_items', [])
     if not preview_items:
@@ -206,6 +117,13 @@ def confirm_reports():
 
     # Baca perubahan dari form jika pengguna mengoreksi di preview
     for item in preview_items:
+        # SGP hanya boleh mengonfirmasi unit kerjanya
+        if current_user.is_authenticated and current_user.is_sgp:
+            if current_user.unit and item.get('unit_code') != current_user.unit.code:
+                errors_count += 1
+                flash(f"Akses Ditolak: Anda (SGP) tidak berwenang mengonfirmasi laporan unit {item.get('unit_official_name', 'lain')}.", 'danger')
+                continue
+
         idx = str(item['index'])
         try:
             bk_kum = int(request.form.get(f'booking_kum_{idx}', item['booking']['kum_amount']))
@@ -251,7 +169,7 @@ def confirm_reports():
             pass
 
         # Cek jika status gagal
-        if item.get('parse_status') == 'GAGAL' and not item.get('unit_code'):
+        if item.get('parse_status') == 'GAGAL':
             errors_count += 1
             continue
 
@@ -275,11 +193,431 @@ def confirm_reports():
 
     return redirect(url_for('recap.show_recap', report_date=target_date))
 
-@reports_bp.route('/reset', methods=['POST'])
-def reset_reports():
-    session.pop('preview_items', None)
-    session.pop('raw_plan_text', None)
-    session.pop('raw_text', None)
-    session.pop('batch_warnings', None)
-    flash('Hasil parsing sementara telah dihapus.', 'info')
-    return redirect(url_for('reports.index'))
+@reports_bp.route('/rencana/input-langsung', methods=['GET', 'POST'])
+@login_required
+@role_required('SGP')
+def manual_plan_entry():
+    from app.models.daily_report import DailyReport
+    if not current_user.unit_id or not current_user.unit:
+        abort(403, description='Akun SGP belum mempunyai unit.')
+    today = date.today().isoformat()
+    values = {
+        'report_date': session.get('selected_date', today),
+        'plan_booking_kum': '0',
+        'plan_booking_kur': '0',
+        'plan_collection_kum': '0',
+        'plan_collection_kur': '0',
+        'plan_restru_accounts': '',
+        'plan_restru_bade': '',
+        'plan_restru_notes': ''
+    }
+    if request.method == 'GET':
+        saved = session.get('manual_plan_preview')
+        if isinstance(saved, dict) and saved.get('user_id') == current_user.id and saved.get('unit_id') == current_user.unit_id and saved.get('unit_code') == current_user.unit.code:
+            values['report_date'] = saved.get('report_date', today)
+            numbers = saved.get('numbers') or {}
+            for field in ('plan_booking_kum', 'plan_booking_kur', 'plan_collection_kum', 'plan_collection_kur', 'plan_restru_accounts', 'plan_restru_bade'):
+                number = numbers.get(field)
+                values[field] = '' if number is None else str(number)
+            values['plan_restru_notes'] = saved.get('notes', '')
+        else:
+            session.pop('manual_plan_preview', None)
+        return render_template('manual_plan_form.html', values=values, unit=current_user.unit, active_page='rencana')
+
+    values = {key: request.form.get(key, '').strip() for key in values}
+    errors = []
+    try:
+        report_date = date.fromisoformat(values['report_date'])
+    except (ValueError, TypeError):
+        errors.append('Tanggal laporan tidak valid.')
+        report_date = None
+    numeric_fields = (
+        'plan_booking_kum',
+        'plan_booking_kur',
+        'plan_collection_kum',
+        'plan_collection_kur',
+        'plan_restru_accounts',
+        'plan_restru_bade'
+    )
+    parsed_numbers = {}
+    for field in numeric_fields:
+        raw = values[field]
+        optional = field in ('plan_restru_accounts', 'plan_restru_bade')
+        if optional and raw == '':
+            parsed_numbers[field] = None
+            continue
+        try:
+            if not raw.isascii() or not raw.isdecimal():
+                raise ValueError
+            number = int(raw)
+            if number > 999999999:
+                raise ValueError
+            parsed_numbers[field] = number
+        except (TypeError, ValueError):
+            errors.append(f'{field.replace("plan_", "").replace("_", " ").title()} harus berupa bilangan bulat positif atau nol.')
+    notes = values['plan_restru_notes']
+    if len(notes) > 1000:
+        errors.append('Keterangan restrukturisasi maksimal 1.000 karakter.')
+    if errors:
+        for error in errors:
+            flash(error, 'danger')
+        return render_template('manual_plan_form.html', values=values, unit=current_user.unit, active_page='rencana'), 400
+    existing = DailyReport.query.filter_by(report_date=report_date, unit_id=current_user.unit_id).first()
+    if existing and existing.is_plan_locked:
+        flash('Rencana sudah divalidasi dan dikunci. Data tidak dapat diubah.', 'danger')
+        return redirect(url_for('reports.manual_plan_entry'))
+    session['manual_plan_preview'] = {
+        'unit_code': current_user.unit.code,
+        'unit_id': current_user.unit_id,
+        'user_id': current_user.id,
+        'report_date': report_date.isoformat(),
+        'numbers': parsed_numbers,
+        'notes': notes
+    }
+    return redirect(url_for('reports.manual_plan_preview'))
+
+
+@reports_bp.route('/rencana/input-langsung/preview', methods=['GET'])
+@login_required
+@role_required('SGP')
+def manual_plan_preview():
+    from app.models.daily_report import DailyReport
+    if not current_user.unit_id or not current_user.unit:
+        abort(403, description='Akun SGP belum memiliki unit.')
+    data = session.get('manual_plan_preview')
+    if not data:
+        flash('Data preview tidak ditemukan. Silakan isi formulir kembali.', 'warning')
+        return redirect(url_for('reports.manual_plan_entry'))
+    if data.get('unit_id') != current_user.unit_id or data.get('user_id') != current_user.id or data.get('unit_code') != current_user.unit.code:
+        abort(403, description='Data preview tidak sesuai dengan akun.')
+    try:
+        report_date = date.fromisoformat(data['report_date'])
+    except (ValueError, KeyError, TypeError):
+        session.pop('manual_plan_preview', None)
+        flash('Tanggal laporan tidak valid.', 'danger')
+        return redirect(url_for('reports.manual_plan_entry'))
+    existing = DailyReport.query.filter_by(
+        report_date=report_date,
+        unit_id=current_user.unit_id
+    ).first()
+    if existing and existing.is_plan_locked:
+        session.pop('manual_plan_preview', None)
+        flash('Rencana sudah divalidasi oleh CAO dan tidak dapat diubah.', 'danger')
+        return redirect(url_for('reports.plan_page'))
+    return render_template(
+        'manual_plan_preview.html',
+        data=data,
+        unit=current_user.unit,
+        existing_plan=bool(existing and existing.has_plan_submitted),
+        existing_real=bool(existing and existing.has_real_submitted),
+        active_page='rencana'
+    )
+
+
+
+@reports_bp.route('/rencana/input-langsung/simpan', methods=['POST'])
+@login_required
+@role_required('SGP')
+def manual_plan_confirm():
+    import json
+    from datetime import timezone
+    from sqlalchemy.exc import SQLAlchemyError
+    from app.extensions import db
+    from app.models.daily_report import DailyReport
+    from app.models.report_revision import ReportRevision
+    if not current_user.unit_id or not current_user.unit:
+        abort(403, description='Akun SGP belum memiliki unit.')
+    data = session.get('manual_plan_preview')
+    if not isinstance(data, dict):
+        flash('Data preview tidak ditemukan.', 'warning')
+        return redirect(url_for('reports.manual_plan_entry'))
+    if data.get('unit_id') != current_user.unit_id or data.get('user_id') != current_user.id or data.get('unit_code') != current_user.unit.code:
+        abort(403, description='Data preview tidak sesuai dengan akun.')
+    try:
+        report_date = date.fromisoformat(data['report_date'])
+    except (ValueError, KeyError, TypeError):
+        abort(400, description='Tanggal laporan tidak valid.')
+    numbers = data.get('numbers', {})
+    required_fields = (
+        'plan_booking_kum',
+        'plan_booking_kur',
+        'plan_collection_kum',
+        'plan_collection_kur'
+    )
+    optional_fields = (
+        'plan_restru_accounts',
+        'plan_restru_bade'
+    )
+    if not isinstance(numbers, dict):
+        abort(400, description='Data angka tidak valid.')
+    for field in required_fields:
+        value = numbers.get(field)
+        if type(value) is not int or not 0 <= value <= 999999999:
+            abort(400, description='Angka Rencana tidak valid.')
+    for field in optional_fields:
+        value = numbers.get(field)
+        if value is not None and (type(value) is not int or not 0 <= value <= 999999999):
+            abort(400, description='Angka Restrukturisasi tidak valid.')
+    notes = data.get('notes', '')
+    if not isinstance(notes, str) or len(notes) > 1000:
+        abort(400, description='Keterangan Restrukturisasi tidak valid.')
+    existing = DailyReport.query.filter_by(
+        report_date=report_date,
+        unit_id=current_user.unit_id
+    ).first()
+    if existing and existing.is_plan_locked:
+        flash('Rencana sudah divalidasi CAO sehingga tidak dapat diubah.', 'danger')
+        return redirect(url_for('reports.manual_plan_preview'))
+    if existing and existing.has_plan_submitted and request.form.get('replace_existing') != 'yes':
+        flash('Rencana sudah ada. Centang persetujuan penggantian terlebih dahulu.', 'warning')
+        return redirect(url_for('reports.manual_plan_preview'))
+    try:
+        if existing:
+            report = existing
+            if report.has_plan_submitted:
+                revision = ReportRevision(
+                    daily_report_id=report.id,
+                    previous_data_json=json.dumps(report.to_dict(), ensure_ascii=False),
+                    previous_raw_report=report.raw_report_text,
+                    change_note='Perubahan Rencana melalui Input Langsung SGP'
+                )
+                db.session.add(revision)
+        else:
+            report = DailyReport(
+                report_date=report_date,
+                unit_id=current_user.unit_id,
+                raw_report_text='',
+                parse_status='TERSIMPAN',
+                parser_warnings='[]',
+                parser_result_json='{}',
+                has_real_submitted=False
+            )
+            db.session.add(report)
+        report.plan_booking_kum_amount = numbers['plan_booking_kum']
+        report.plan_booking_kur_amount = numbers['plan_booking_kur']
+        report.plan_booking_blended_amount = numbers['plan_booking_kum'] + numbers['plan_booking_kur']
+        report.plan_collection_kum_amount = numbers['plan_collection_kum']
+        report.plan_collection_kur_amount = numbers['plan_collection_kur']
+        report.plan_collection_blended_amount = numbers['plan_collection_kum'] + numbers['plan_collection_kur']
+        report.plan_restru_accounts = numbers['plan_restru_accounts']
+        report.plan_restru_bade = numbers['plan_restru_bade']
+        report.plan_restru_notes = notes or None
+        report.has_plan_submitted = True
+        report.plan_submitted_by = current_user.id
+        report.plan_submitted_at = datetime.now(timezone.utc)
+        report.confirmed_at = report.plan_submitted_at
+        report.plan_validation_status = 'pending'
+        report.plan_validated_by = None
+        report.plan_validated_at = None
+        report.plan_validation_note = None
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash('Terjadi masalah saat menyimpan Rencana. Tidak ada perubahan yang dikonfirmasi.', 'danger')
+        return redirect(url_for('reports.manual_plan_preview'))
+    session.pop('manual_plan_preview', None)
+    session['selected_date'] = report_date.isoformat()
+    flash('Rencana berhasil disimpan melalui Input Langsung.', 'success')
+    return redirect(url_for('reports.plan_page'))
+
+
+@reports_bp.route('/realisasi/input-langsung', methods=['GET', 'POST'])
+@login_required
+@role_required('SGP')
+def manual_real_entry():
+    from app.models.daily_report import DailyReport
+    if current_user.unit_id is None or current_user.unit is None:
+        abort(403, description='Akun SGP belum memiliki unit.')
+    today = date.today().isoformat()
+    values = {
+        'report_date': session.get('selected_date', today),
+        'real_booking_kum': '0',
+        'real_booking_kur': '0',
+        'real_collection_kum': '0',
+        'real_collection_kur': '0',
+        'real_leads_kum': '0',
+        'real_leads_kur': '0',
+        'real_restru_accounts': '',
+        'real_restru_bade': '',
+        'real_restru_notes': ''
+    }
+    if request.method == 'GET':
+        saved = session.get('manual_real_preview')
+        if isinstance(saved, dict) and saved.get('user_id') == current_user.id and saved.get('unit_id') == current_user.unit_id and saved.get('unit_code') == current_user.unit.code:
+            values['report_date'] = saved.get('report_date', today)
+            numbers = saved.get('numbers') or {}
+            for field in values:
+                if field.startswith('real_') and field != 'real_restru_notes':
+                    number = numbers.get(field)
+                    values[field] = '' if number is None else str(number)
+            values['real_restru_notes'] = saved.get('notes', '')
+        else:
+            session.pop('manual_real_preview', None)
+        return render_template('manual_real_form.html', values=values, unit=current_user.unit, active_page='realisasi')
+    values = {key: request.form.get(key, '').strip() for key in values}
+    errors = []
+    try:
+        report_date = date.fromisoformat(values['report_date'])
+    except (ValueError, TypeError):
+        report_date = None
+        errors.append('Tanggal Realisasi tidak valid.')
+    required_fields = ('real_booking_kum', 'real_booking_kur', 'real_collection_kum', 'real_collection_kur', 'real_leads_kum', 'real_leads_kur')
+    optional_fields = ('real_restru_accounts', 'real_restru_bade')
+    numbers = {}
+    for field in required_fields + optional_fields:
+        raw = values[field]
+        if field in optional_fields and raw == '':
+            numbers[field] = None
+            continue
+        if not raw.isascii() or not raw.isdecimal() or len(raw) > 9:
+            errors.append(f'Nilai {field.replace("real_", "").replace("_", " ")} harus berupa bilangan bulat antara 0 dan 999999999.')
+            continue
+        number = int(raw)
+        if number > 999999999:
+            errors.append(f'Nilai {field.replace("real_", "").replace("_", " ")} terlalu besar.')
+            continue
+        numbers[field] = number
+    notes = values['real_restru_notes']
+    if len(notes) > 1000:
+        errors.append('Keterangan Restrukturisasi maksimal 1.000 karakter.')
+    if errors:
+        for error in errors:
+            flash(error, 'danger')
+        return render_template('manual_real_form.html', values=values, unit=current_user.unit, active_page='realisasi'), 400
+    existing = DailyReport.query.filter_by(report_date=report_date, unit_id=current_user.unit_id).first()
+    if existing and existing.is_real_locked:
+        flash('Realisasi sudah divalidasi CAO dan tidak dapat diubah.', 'danger')
+        return redirect(url_for('reports.realisasi_page'))
+    session['manual_real_preview'] = {
+        'unit_code': current_user.unit.code,
+        'unit_id': current_user.unit_id,
+        'user_id': current_user.id,
+        'report_date': report_date.isoformat(),
+        'numbers': numbers,
+        'notes': notes
+    }
+    return redirect(url_for('reports.manual_real_preview'))
+
+
+@reports_bp.route('/realisasi/input-langsung/simpan', methods=['POST'])
+@login_required
+@role_required('SGP')
+def manual_real_confirm():
+    import json
+    from datetime import timezone
+    from sqlalchemy.exc import SQLAlchemyError
+    from app.extensions import db
+    from app.models.daily_report import DailyReport
+    from app.models.report_revision import ReportRevision
+    if current_user.unit_id is None or current_user.unit is None:
+        abort(403, description='Akun SGP belum memiliki unit.')
+    data = session.get('manual_real_preview')
+    if not isinstance(data, dict):
+        flash('Data preview tidak ditemukan.', 'warning')
+        return redirect(url_for('reports.manual_real_entry'))
+    if data.get('unit_id') != current_user.unit_id or data.get('user_id') != current_user.id or data.get('unit_code') != current_user.unit.code:
+        abort(403, description='Data preview tidak sesuai dengan akun.')
+    try:
+        report_date = date.fromisoformat(data['report_date'])
+    except (ValueError, KeyError, TypeError):
+        abort(400, description='Tanggal Realisasi tidak valid.')
+    numbers = data.get('numbers')
+    required_fields = ('real_booking_kum', 'real_booking_kur', 'real_collection_kum', 'real_collection_kur', 'real_leads_kum', 'real_leads_kur')
+    optional_fields = ('real_restru_accounts', 'real_restru_bade')
+    if not isinstance(numbers, dict):
+        abort(400, description='Data angka Realisasi tidak valid.')
+    for field in required_fields:
+        value = numbers.get(field)
+        if type(value) is not int or not 0 <= value <= 999999999:
+            abort(400, description='Angka Realisasi tidak valid.')
+    for field in optional_fields:
+        value = numbers.get(field)
+        if value is not None and (type(value) is not int or not 0 <= value <= 999999999):
+            abort(400, description='Angka Restrukturisasi tidak valid.')
+    notes = data.get('notes', '')
+    if not isinstance(notes, str) or len(notes) > 1000:
+        abort(400, description='Keterangan Restrukturisasi tidak valid.')
+    existing = DailyReport.query.filter_by(report_date=report_date, unit_id=current_user.unit_id).first()
+    if existing and existing.is_real_locked:
+        flash('Realisasi sudah divalidasi CAO dan tidak dapat diubah.', 'danger')
+        return redirect(url_for('reports.realisasi_page'))
+    if existing and existing.has_real_submitted and request.form.get('replace_existing') != 'yes':
+        flash('Realisasi sudah ada. Centang persetujuan penggantian terlebih dahulu.', 'warning')
+        return redirect(url_for('reports.manual_real_preview'))
+    try:
+        if existing:
+            report = existing
+            if report.has_real_submitted:
+                db.session.add(ReportRevision(
+                    daily_report_id=report.id,
+                    previous_data_json=json.dumps(report.to_dict(), ensure_ascii=False),
+                    previous_raw_report=report.raw_report_text,
+                    change_note='Perubahan Realisasi melalui Input Langsung SGP'
+                ))
+        else:
+            report = DailyReport(
+                report_date=report_date,
+                unit_id=current_user.unit_id,
+                raw_report_text='',
+                parse_status='TERSIMPAN',
+                parser_warnings='[]',
+                parser_result_json='{}',
+                has_plan_submitted=False
+            )
+            db.session.add(report)
+        report.booking_kum_amount = numbers['real_booking_kum']
+        report.booking_kur_amount = numbers['real_booking_kur']
+        report.booking_blended_amount = numbers['real_booking_kum'] + numbers['real_booking_kur']
+        report.collection_kum_amount = numbers['real_collection_kum']
+        report.collection_kur_amount = numbers['real_collection_kur']
+        report.collection_blended_amount = numbers['real_collection_kum'] + numbers['real_collection_kur']
+        report.leads_kum = numbers['real_leads_kum']
+        report.leads_kur = numbers['real_leads_kur']
+        report.leads_total = numbers['real_leads_kum'] + numbers['real_leads_kur']
+        report.restru_accounts = numbers['real_restru_accounts']
+        report.restru_bade = numbers['real_restru_bade']
+        report.restru_notes = notes or None
+        report.has_real_submitted = True
+        report.real_submitted_by = current_user.id
+        report.real_submitted_at = datetime.now(timezone.utc)
+        report.real_validation_status = 'pending'
+        report.real_validated_by = None
+        report.real_validated_at = None
+        report.real_validation_note = None
+        report.confirmed_at = report.real_submitted_at
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash('Gagal menyimpan Realisasi. Tidak ada perubahan yang dikonfirmasi.', 'danger')
+        return redirect(url_for('reports.manual_real_preview'))
+    session.pop('manual_real_preview', None)
+    session['selected_date'] = report_date.isoformat()
+    flash('Realisasi berhasil disimpan melalui Input Langsung.', 'success')
+    return redirect(url_for('reports.realisasi_page'))
+
+
+@reports_bp.route('/realisasi/input-langsung/preview', methods=['GET'])
+@login_required
+@role_required('SGP')
+def manual_real_preview():
+    from app.models.daily_report import DailyReport
+    if current_user.unit_id is None or current_user.unit is None:
+        abort(403, description='Akun SGP belum memiliki unit.')
+    data = session.get('manual_real_preview')
+    if not isinstance(data, dict):
+        flash('Data preview tidak ditemukan. Silakan isi formulir kembali.', 'warning')
+        return redirect(url_for('reports.manual_real_entry'))
+    if data.get('unit_id') != current_user.unit_id or data.get('user_id') != current_user.id or data.get('unit_code') != current_user.unit.code:
+        abort(403, description='Data preview tidak sesuai dengan akun.')
+    try:
+        report_date = date.fromisoformat(data['report_date'])
+    except (ValueError, KeyError, TypeError):
+        session.pop('manual_real_preview', None)
+        flash('Tanggal Realisasi tidak valid.', 'danger')
+        return redirect(url_for('reports.manual_real_entry'))
+    existing = DailyReport.query.filter_by(report_date=report_date, unit_id=current_user.unit_id).first()
+    if existing and existing.is_real_locked:
+        session.pop('manual_real_preview', None)
+        flash('Realisasi sudah divalidasi CAO dan tidak dapat diubah.', 'danger')
+        return redirect(url_for('reports.realisasi_page'))
+    return render_template('manual_real_preview.html', data=data, unit=current_user.unit, existing_real=bool(existing and existing.has_real_submitted), existing_plan=bool(existing and existing.has_plan_submitted), active_page='realisasi')

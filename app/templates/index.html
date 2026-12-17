@@ -3,6 +3,7 @@
 {% block content %}
 <div class="d-flex flex-column gap-3">
     <!-- QUICK NAVIGATION WORKSPACE BANNER -->
+    {% if current_user.is_authenticated and current_user.role != 'MBCM' %}
     <div class="row g-3">
         <div class="col-md-6">
             <div class="ws-panel h-100 mb-0 border-start border-4 border-primary">
@@ -33,58 +34,9 @@
             </div>
         </div>
     </div>
-
-    <!-- BAGIAN INPUT LAPORAN HARIAN GABUNGAN -->
-    <div class="ws-panel">
-        <div class="ws-panel-header">
-            <h5 class="ws-panel-title">Quick Input Laporan (Rencana & Realisasi)</h5>
-            <span class="badge bg-secondary">Bogor 2</span>
-        </div>
-        <div class="ws-panel-body">
-            <form action="{{ url_for('reports.parse_reports') }}" method="POST">
-                <input type="hidden" name="source_page" value="index">
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label for="manual_date" class="form-label">Tanggal Rekap (Opsional)</label>
-                        <input type="date" class="form-control" id="manual_date" name="manual_date"
-                            value="{{ selected_date }}">
-                        <div class="form-text">Dapat terdeteksi otomatis dari teks laporan.</div>
-                    </div>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label for="raw_plan_text" class="form-label">
-                            Tempel Laporan Rencana
-                        </label>
-                        <textarea class="form-control font-monospace" id="raw_plan_text" name="raw_plan_text"
-                            rows="6"
-                            placeholder="Tempelkan laporan Rencana Booking di sini...&#10;Contoh:&#10;LAPORAN RENCANA BOOKING Jambu 27/07/2026&#10;Renbook: KUM 50, KUR 100&#10;...">{{ raw_plan_text }}</textarea>
-                    </div>
-                    <div class="col-md-6">
-                        <label for="raw_report_text" class="form-label">
-                            Tempel Laporan Realisasi
-                        </label>
-                        <textarea class="form-control font-monospace" id="raw_report_text"
-                            name="raw_report_text" rows="6"
-                            placeholder="Tempelkan laporan Realisasi Booking di sini...&#10;Contoh:&#10;LAPORAN Jambu 27/07/2026&#10;Booking: KUM 40, KUR 80&#10;...">{{ raw_text }}</textarea>
-                    </div>
-                </div>
-
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-mandiri-primary px-4">PROSES LAPORAN GABUNGAN</button>
-                    <button type="submit" formaction="{{ url_for('reports.reset_reports') }}"
-                        class="btn btn-mandiri-secondary">RESET</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- BAGIAN 2: HASIL PEMBACAAN LAPORAN (PREVIEW) -->
-    {% if preview_items %}
-    {% include "parse_preview.html" %}
     {% endif %}
 
-    <!-- BAGIAN 3: TABEL REKAP GABUNGAN (SHEET 1 & SHEET 2) -->
+   <!-- BAGIAN 3: TABEL REKAP GABUNGAN (SHEET 1 & SHEET 2) -->
     {% include "recap_table.html" %}
 </div>
 {% endblock %}
